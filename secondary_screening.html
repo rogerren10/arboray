@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>复筛实验 - 农业微生物研发与菌种库管理平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue@2.3.1/dist/index.iife.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; background-color: #f5f7fa; color: #333; }
+        #app { display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .top-nav { background-color: #1a1a2e; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+        .logo { font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .notification-center { position: relative; cursor: pointer; padding: 8px; border-radius: 6px; transition: background-color 0.3s; }
+        .notification-center:hover { background-color: rgba(255,255,255,0.1); }
+        .nav-user { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px; border-radius: 6px; transition: background-color 0.3s; }
+        .nav-user:hover { background-color: rgba(255,255,255,0.1); }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 500; }
+        
+        .main-container { flex: 1; display: flex; margin-top: 60px; }
+        .side-nav { background-color: #ffffff; box-shadow: 2px 0 8px rgba(0,0,0,0.08); width: 220px; position: fixed; top: 60px; left: 0; bottom: 0; padding: 20px 0; overflow-y: auto; }
+        .nav-item { padding: 14px 24px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #606266; position: relative; text-decoration: none; }
+        .nav-item:hover { background-color: #ecf5ff; color: #409eff; }
+        .nav-item.active { background-color: #e6f7ff; color: #409eff; font-weight: 500; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background-color: #409eff; }
+        .nav-item .nav-icon { font-size: 18px; width: 24px; display: flex; justify-content: center; }
+        .sub-nav { background-color: #f8f9fb; display: none; }
+        .sub-nav.show { display: block; }
+        .sub-nav-item { padding: 12px 24px 12px 60px; cursor: pointer; font-size: 13px; color: #909399; transition: all 0.3s; text-decoration: none; display: block; }
+        .sub-nav-item:hover { color: #409eff; background-color: #ecf5ff; }
+        .sub-nav-item.active { color: #409eff; font-weight: 500; background-color: #e6f7ff; }
+        
+        .main-content { flex: 1; margin-left: 220px; padding: 24px; padding-bottom: 60px; min-height: 0; }
+        
+        .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 12px; color: #909399; }
+        .breadcrumb a { color: #409eff; text-decoration: none; }
+        .breadcrumb span { color: #303133; }
+        
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .page-title { font-size: 22px; font-weight: 600; color: #303133; }
+        .page-desc { font-size: 14px; color: #909399; margin-top: 4px; }
+        
+        .card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); padding: 20px; margin-bottom: 20px; }
+        .section-title { font-size: 16px; font-weight: 600; color: #303133; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #ebeef5; }
+        
+        .form-row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+        .form-item { flex: 1; min-width: 200px; }
+        .form-label { display: block; font-size: 13px; color: #606266; margin-bottom: 6px; }
+        
+        .plate-container { display: flex; gap: 24px; }
+        .plate-wrapper { flex: 1; }
+        .plate-grid { display: grid; gap: 4px; padding: 16px; background: #f8f9fb; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .plate-grid.grid-96 { grid-template-columns: repeat(12, 1fr); }
+        .plate-grid.grid-384 { grid-template-columns: repeat(24, 1fr); }
+        .well { aspect-ratio: 1; border-radius: 4px; border: 1px solid #dcdfe6; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; transition: all 0.2s; position: relative; }
+        .well:hover { transform: scale(1.1); z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        .well.selected { border: 2px solid #409eff; box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.3); }
+        .well.empty { background: #f5f7fa; color: #909399; }
+        .well.sample { background: #e6ffed; border-color: #67c23a; color: #333; }
+        .well.blank { background: #f5f7fa; border-color: #909399; color: #606266; }
+        .well.positive { background: #e6f7ff; border-color: #409eff; color: #333; }
+        .well.abnormal { background: #fef0f0; border-color: #f56c6c; color: #333; }
+        .well-label { font-weight: 600; }
+        .well-value { font-size: 9px; color: #606266; }
+        .plate-labels { display: flex; }
+        .row-labels { display: flex; flex-direction: column; justify-content: space-around; width: 30px; padding-right: 8px; }
+        .row-label { font-size: 11px; font-weight: 600; color: #606266; text-align: center; }
+        .col-labels { display: flex; justify-content: space-around; margin-left: 38px; padding-top: 8px; }
+        .col-label { font-size: 11px; font-weight: 600; color: #606266; text-align: center; }
+        .side-panel { width: 320px; }
+        .well-editor { padding: 16px; background: #f8f9fb; border-radius: 8px; margin-bottom: 16px; }
+        .editor-title { font-size: 14px; font-weight: 600; color: #303133; margin-bottom: 12px; }
+        .editor-form { display: flex; flex-direction: column; gap: 12px; }
+        .excel-import { margin-top: 16px; }
+        .excel-textarea { width: 100%; height: 150px; font-family: 'Courier New', monospace; font-size: 12px; padding: 12px; border: 1px solid #dcdfe6; border-radius: 6px; resize: vertical; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+        .stat-card { background: white; padding: 12px; border-radius: 6px; text-align: center; border: 1px solid #e2e8f0; }
+        .stat-value { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+        .stat-label { font-size: 11px; color: #909399; }
+        .stat-value.green { color: #67c23a; }
+        .stat-value.blue { color: #409eff; }
+        .stat-value.orange { color: #e6a23c; }
+        .stat-value.red { color: #f56c6c; }
+        .screening-legend { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #606266; }
+        .legend-color { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #dcdfe6; }
+        
+        .action-bar { display: flex; gap: 12px; justify-content: flex-end; padding-top: 16px; border-top: 1px solid #ebeef5; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .btn-secondary { background: #f5f7fa; color: #606266; border: 1px solid #dcdfe6; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .btn-secondary:hover { background: #e4e7ed; }
+        
+        .footer { background-color: #f5f7fa; color: #909399; text-align: center; padding: 16px; font-size: 13px; border-top: 1px solid #ebeef5; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="top-nav">
+            <div class="logo">
+                <div class="logo-icon">🦠</div>
+                <span>农业微生物研发与菌种库管理平台</span>
+            </div>
+            <div class="nav-right">
+                <div class="notification-center">
+                    <el-badge :value="3" :max="99">
+                        <span style="font-size: 20px;">🔔</span>
+                    </el-badge>
+                </div>
+                <div class="nav-user">
+                    <span style="color: #fff; font-size: 14px;">张林</span>
+                    <div class="user-avatar">张</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="side-nav">
+                <a href="index.html" class="nav-item">
+                    <span class="nav-icon">🏠</span>
+                    <span>工作台</span>
+                </a>
+                <a href="sample_list.html" class="nav-item active">
+                    <span class="nav-icon">🌱</span>
+                    <span>样品与分离</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="sample_list.html" class="sub-nav-item">样品管理</a>
+                    <a href="isolation_list.html" class="sub-nav-item">分离记录</a>
+                    <a href="secondary_screening.html" class="sub-nav-item active">复筛实验</a>
+                </div>
+                <a href="evaluation_batch.html" class="nav-item">
+                    <span class="nav-icon">🔬</span>
+                    <span>功能评价</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="identification.html" class="sub-nav-item">菌种鉴定</a>
+                    <a href="evaluation_batch.html" class="sub-nav-item">功能测试</a>
+                </div>
+                <a href="archive_audit.html" class="nav-item">
+                    <span class="nav-icon">📦</span>
+                    <span>菌种保藏</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="archive_audit.html" class="sub-nav-item">入库管理</a>
+                    <a href="inventory_management.html" class="sub-nav-item">库存管理</a>
+                </div>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span>数据分析</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📚</span>
+                    <span>知识库</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    <span>系统设置</span>
+                </a>
+            </div>
+
+            <div class="main-content">
+                <div class="breadcrumb">
+                    <a href="index.html">首页</a>
+                    <span>/</span>
+                    <a href="sample_list.html">样品与分离</a>
+                    <span>/</span>
+                    <span>复筛实验</span>
+                </div>
+                
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">🔬 复筛实验</h1>
+                        <p class="page-desc">96/384 孔板高通量筛选数据录入</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="section-title">⚙️ 板子配置</h3>
+                    <div style="background: #ecf5ff; padding: 12px; border-radius: 6px; margin-bottom: 16px; border-left: 4px solid #409eff;">
+                        <div style="font-size: 13px; color: #606266; line-height: 1.6;">
+                            <strong>📝 数据录入方式：</strong>
+                            <div style="margin-top: 8px; padding-left: 16px;">
+                                <div>• <strong>方式一：</strong>点击左侧孔位图中的任意孔位（如 A01），在右侧编辑框中输入测定值</div>
+                                <div>• <strong>方式二：</strong>从 Excel 复制一列 OD 值数据，粘贴到下方的"Excel 数据粘贴"文本框中，点击"解析数据"</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row" style="margin-bottom: 20px;">
+                        <div class="form-item">
+                            <label class="form-label">板子类型</label>
+                            <el-select v-model="screeningData.plateType" placeholder="选择板子类型" style="width: 100%;" @change="initPlate">
+                                <el-option label="96 孔板 (8×12)" value="96"></el-option>
+                                <el-option label="384 孔板 (16×24)" value="384"></el-option>
+                            </el-select>
+                        </div>
+                        <div class="form-item">
+                            <label class="form-label">板子编号 <span style="color: #909399; font-size: 12px;">(可手动输入或从 URL 获取)</span></label>
+                            <el-input v-model="screeningData.plateNumber" placeholder="如：PLATE-20260328-01" style="width: 100%;"></el-input>
+                        </div>
+                        <div class="form-item">
+                            <label class="form-label">测定指标</label>
+                            <el-select v-model="screeningData.measurementType" placeholder="选择测定指标" style="width: 100%;">
+                                <el-option label="OD600" value="od600"></el-option>
+                                <el-option label="OD490" value="od490"></el-option>
+                                <el-option label="荧光值" value="fluorescence"></el-option>
+                                <el-option label="吸光度" value="absorbance"></el-option>
+                            </el-select>
+                        </div>
+                        <div class="form-item">
+                            <label class="form-label">测定日期</label>
+                            <el-date-picker v-model="screeningData.measurementDate" type="date" placeholder="选择日期" style="width: 100%;" value-format="YYYY-MM-DD"></el-date-picker>
+                        </div>
+                    </div>
+
+                    <div class="plate-container">
+                        <div class="plate-wrapper">
+                            <h3 class="section-title">📊 孔位视图 ({{ screeningData.plateType }}孔)</h3>
+                            <div style="background: #f0f9eb; padding: 10px; border-radius: 6px; margin-bottom: 12px; border-left: 4px solid #67c23a;">
+                                <div style="font-size: 13px; color: #606266; line-height: 1.6;">
+                                    <strong>💡 如何录入多个样品孔数据？</strong>
+                                    <div style="margin-top: 6px; padding-left: 12px;">
+                                        <div style="margin-bottom: 4px;">🔹 <strong>方法 1（推荐批量录入）：</strong>从 Excel 复制整列数据 → 粘贴到右侧"Excel 数据粘贴"框 → 点击"解析数据"</div>
+                                        <div>🔹 <strong>方法 2（逐个录入）：</strong>点击孔位图任一孔（如 A01）→ 在右侧输入数值 → 继续点击其他孔位</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="plate-labels">
+                                <div class="row-labels">
+                                    <div v-for="row in rowCount" :key="row" class="row-label">{{ getRowLabel(row) }}</div>
+                                </div>
+                                <div style="flex: 1;">
+                                    <div class="plate-grid" :class="`grid-${screeningData.plateType}`">
+                                        <div v-for="well in screeningData.wells" :key="well.id" 
+                                             class="well" 
+                                             :class="[well.type, { selected: screeningData.selectedWell && screeningData.selectedWell.id === well.id }]"
+                                             @click="selectWell(well)">
+                                            <span class="well-label">{{ well.id }}</span>
+                                            <span v-if="well.value" class="well-value">{{ well.value }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-labels">
+                                        <div v-for="col in colCount" :key="col" class="col-label">{{ col }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="side-panel">
+                            <div class="well-editor" v-if="screeningData.selectedWell">
+                                <div class="editor-title">📝 编辑孔位：{{ screeningData.selectedWell.id }}</div>
+                                <div class="editor-form">
+                                    <div class="form-item">
+                                        <label class="form-label">孔位类型</label>
+                                        <el-select v-model="screeningData.selectedWell.type" style="width: 100%;" @change="onWellTypeChange">
+                                            <el-option label="样品孔" value="sample"></el-option>
+                                            <el-option label="空白对照" value="blank"></el-option>
+                                            <el-option label="阳性对照" value="positive"></el-option>
+                                            <el-option label="异常/污染" value="abnormal"></el-option>
+                                        </el-select>
+                                    </div>
+                                    <div class="form-item" v-if="screeningData.selectedWell.type === 'sample'">
+                                        <label class="form-label">菌株编号/临时编号</label>
+                                        <el-input v-model="screeningData.selectedWell.strainId" placeholder="自动或手动输入" style="width: 100%;"></el-input>
+                                    </div>
+                                    <div class="form-item">
+                                        <label class="form-label">测定值 ({{ screeningData.measurementType }})</label>
+                                        <el-input-number v-model="screeningData.selectedWell.value" :precision="3" :step="0.001" style="width: 100%;" placeholder="0.000"></el-input-number>
+                                    </div>
+                                    <div class="form-item">
+                                        <label class="form-label">备注</label>
+                                        <el-input v-model="screeningData.selectedWell.note" placeholder="备注信息" style="width: 100%;" type="textarea" :rows="2"></el-input>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="excel-import">
+                                <h3 class="section-title">📋 Excel 数据粘贴（批量录入）</h3>
+                                <p style="font-size: 12px; color: #606266; margin-bottom: 8px; line-height: 1.5;">
+                                    <strong>操作步骤：</strong><br/>
+                                    1️⃣ 在 Excel 中选中要导入的整列数据（如 B2:B97）<br/>
+                                    2️⃣ 复制（Ctrl+C）<br/>
+                                    3️⃣ 在下方粘贴框中粘贴（Ctrl+V）<br/>
+                                    4️⃣ 点击"解析数据"，系统会自动按顺序填充到 A01, A02, A03... 孔位
+                                </p>
+                                <textarea v-model="screeningData.excelData" class="excel-textarea" placeholder="示例：&#10;0.523&#10;0.612&#10;0.489&#10;0.756&#10;..."></textarea>
+                                <div style="margin-top: 12px; display: flex; gap: 8px;">
+                                    <el-button type="primary" size="small" @click="parseScreeningData">📥 解析数据</el-button>
+                                    <el-button size="small" @click="clearScreeningData">清空</el-button>
+                                </div>
+                            </div>
+
+                            <div class="stats-grid">
+                                <div class="stat-card">
+                                    <div class="stat-value green">{{ screeningData.sampleCount }}</div>
+                                    <div class="stat-label">样品孔</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value blue">{{ screeningData.positiveCount }}</div>
+                                    <div class="stat-label">阳性对照</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value orange">{{ screeningData.blankCount }}</div>
+                                    <div class="stat-label">空白对照</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value red">{{ screeningData.abnormalCount }}</div>
+                                    <div class="stat-label">异常孔</div>
+                                </div>
+                            </div>
+
+                            <div class="screening-legend">
+                                <h4 style="font-size: 13px; color: #303133; margin-bottom: 8px;">图例说明</h4>
+                                <div class="legend-item">
+                                    <div class="legend-color" style="background: #e6ffed; border-color: #67c23a;"></div>
+                                    <span>样品孔</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-color" style="background: #f5f7fa; border-color: #909399;"></div>
+                                    <span>空白对照</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-color" style="background: #e6f7ff; border-color: #409eff;"></div>
+                                    <span>阳性对照</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-color" style="background: #fef0f0; border-color: #f56c6c;"></div>
+                                    <span>异常/污染</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-bar">
+                        <button class="btn-secondary" @click="handleReset">重置</button>
+                        <button class="btn-secondary" @click="handleSaveDraft">保存草稿</button>
+                        <button class="btn-primary" @click="handleSave">
+                            <span>✓</span> 保存并生成临时编号
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Copyright © 2026 Arboray Co., Ltd. All rights reserved.</p>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, reactive } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+
+        const ROW_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P'];
+
+        const app = createApp({
+            setup() {
+                const screeningData = reactive({
+                    plateType: '96',
+                    plateNumber: '',
+                    measurementType: 'od600',
+                    measurementDate: new Date().toISOString().split('T')[0],
+                    excelData: '',
+                    wells: [],
+                    selectedWell: null,
+                    sampleCount: 0,
+                    positiveCount: 0,
+                    blankCount: 0,
+                    abnormalCount: 0
+                });
+
+                // 从 URL 参数获取板子编号
+                const getPlateNumberFromURL = () => {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    return urlParams.get('plateNumber') || '';
+                };
+
+                // 生成默认板子编号（格式：PLATE-YYYYMMDD-序号）
+                const generateDefaultPlateNumber = () => {
+                    const today = new Date();
+                    const dateStr = today.toISOString().split('T')[0].replace(/-/g, '');
+                    const randomNum = Math.floor(Math.random() * 100).toString().padStart(2, '0');
+                    return `PLATE-${dateStr}-${randomNum}`;
+                };
+
+                const rowCount = computed(() => screeningData.plateType === '96' ? 8 : 16);
+                const colCount = computed(() => screeningData.plateType === '96' ? 12 : 24);
+
+                const getRowLabel = (row) => ROW_LABELS[row - 1];
+
+                const initPlate = () => {
+                    screeningData.wells = [];
+                    const rows = rowCount.value;
+                    const cols = colCount.value;
+                    
+                    for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                            const wellId = `${ROW_LABELS[r]}${(c + 1).toString().padStart(2, '0')}`;
+                            screeningData.wells.push({
+                                id: wellId,
+                                type: 'empty',
+                                strainId: '',
+                                value: null,
+                                note: ''
+                            });
+                        }
+                    }
+                    ElMessage.success(`已初始化${screeningData.plateType}孔板`);
+                };
+
+                const selectWell = (well) => {
+                    // 直接引用数组中的孔位对象，而不是创建副本，这样编辑才能同步到原数组
+                    screeningData.selectedWell = well;
+                };
+
+                const onWellTypeChange = () => {
+                    if (screeningData.selectedWell.type === 'blank' || screeningData.selectedWell.type === 'abnormal') {
+                        screeningData.selectedWell.strainId = '';
+                        screeningData.selectedWell.value = null;
+                    } else if (screeningData.selectedWell.type === 'sample' && !screeningData.selectedWell.strainId) {
+                        screeningData.selectedWell.strainId = `TMP-${screeningData.plateNumber || 'PLATE'}-${screeningData.selectedWell.id}`;
+                    }
+                };
+
+                const updateScreeningStats = () => {
+                    screeningData.sampleCount = screeningData.wells.filter(w => w.type === 'sample').length;
+                    screeningData.positiveCount = screeningData.wells.filter(w => w.type === 'positive').length;
+                    screeningData.blankCount = screeningData.wells.filter(w => w.type === 'blank').length;
+                    screeningData.abnormalCount = screeningData.wells.filter(w => w.type === 'abnormal').length;
+                };
+
+                const parseScreeningData = () => {
+                    const lines = screeningData.excelData.trim().split('\n').filter(line => line.trim());
+                    const values = lines.map(line => parseFloat(line.trim())).filter(v => !isNaN(v));
+                    
+                    if (values.length === 0) {
+                        ElMessage.warning('未检测到有效数据');
+                        return;
+                    }
+
+                    let sampleIndex = 0;
+                    values.forEach((value, index) => {
+                        if (index < screeningData.wells.length) {
+                            screeningData.wells[index].type = 'sample';
+                            screeningData.wells[index].value = value;
+                            if (!screeningData.wells[index].strainId) {
+                                screeningData.wells[index].strainId = `TMP-${screeningData.plateNumber || 'PLATE'}-${screeningData.wells[index].id}`;
+                            }
+                            sampleIndex++;
+                        }
+                    });
+
+                    updateScreeningStats();
+                    ElMessage.success(`成功导入 ${values.length} 个数据，已生成临时编号`);
+                };
+
+                const clearScreeningData = () => {
+                    screeningData.excelData = '';
+                    updateScreeningStats();
+                    ElMessage.success('已清空');
+                };
+
+                const handleReset = () => {
+                    ElMessageBox.confirm('确定要重置所有数据吗？', '警告', {
+                        confirmButtonText: '确定',
+                        cancelButtonText: '取消',
+                        type: 'warning'
+                    }).then(() => {
+                        initPlate();
+                        screeningData.excelData = '';
+                        screeningData.selectedWell = null;
+                        ElMessage.success('已重置');
+                    });
+                };
+
+                const handleSaveDraft = () => {
+                    ElMessage.success('草稿已保存');
+                };
+
+                const handleSave = () => {
+                    const validWells = screeningData.wells.filter(w => w.type === 'sample' && w.value !== null);
+                    if (validWells.length === 0) {
+                        ElMessageBox.confirm('当前没有录入任何样品孔数据。\n\n💡 录入方式：\n1. 点击孔位图中的孔位，在右侧输入测定值\n2. 或从 Excel 复制数据，粘贴到"Excel 数据粘贴"框中', '提示', {
+                            confirmButtonText: '我知道了',
+                            cancelButtonText: '取消',
+                            type: 'warning'
+                        });
+                        return;
+                    }
+
+                    ElMessageBox.confirm(`将保存 ${validWells.length} 个样品数据，并生成对应的临时菌株编号，是否继续？`, '确认保存', {
+                        confirmButtonText: '确定',
+                        cancelButtonText: '取消',
+                        type: 'success'
+                    }).then(() => {
+                        // 生成临时编号
+                        const tempStrainIds = [];
+                        validWells.forEach(well => {
+                            if (!well.strainId) {
+                                well.strainId = `TMP-${screeningData.plateNumber}-${well.id}`;
+                            }
+                            tempStrainIds.push(well.strainId);
+                        });
+
+                        ElMessage.success(`保存成功！已生成 ${validWells.length} 个临时菌株编号：${tempStrainIds.slice(0, 3).join(', ')}...`);
+                        
+                        // 保存成功后跳转到分离记录列表
+                        setTimeout(() => {
+                            window.location.href = 'isolation_list.html';
+                        }, 1000);
+                    });
+                };
+
+                // 从 URL 获取板子编号并初始化
+                const plateNumberFromURL = getPlateNumberFromURL();
+                if (plateNumberFromURL) {
+                    screeningData.plateNumber = plateNumberFromURL;
+                } else {
+                    // 如果没有 URL 参数，生成默认板子编号
+                    screeningData.plateNumber = generateDefaultPlateNumber();
+                }
+                initPlate();
+
+                return {
+                    screeningData,
+                    rowCount,
+                    colCount,
+                    getRowLabel,
+                    initPlate,
+                    selectWell,
+                    onWellTypeChange,
+                    parseScreeningData,
+                    clearScreeningData,
+                    handleReset,
+                    handleSaveDraft,
+                    handleSave
+                };
+            }
+        });
+
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>

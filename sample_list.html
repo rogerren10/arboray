@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>样品列表 - 农业微生物研发与菌种库管理平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue@2.3.1/dist/index.iife.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; background-color: #f5f7fa; color: #333; }
+        #app { display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .top-nav { background-color: #1a1a2e; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+        .logo { font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .notification-center { position: relative; cursor: pointer; padding: 8px; border-radius: 6px; transition: background-color 0.3s; }
+        .notification-center:hover { background-color: rgba(255,255,255,0.1); }
+        .nav-user { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px; border-radius: 6px; transition: background-color 0.3s; }
+        .nav-user:hover { background-color: rgba(255,255,255,0.1); }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 500; }
+        
+        .main-container { flex: 1; display: flex; margin-top: 60px; }
+        .side-nav { background-color: #ffffff; box-shadow: 2px 0 8px rgba(0,0,0,0.08); width: 220px; position: fixed; top: 60px; left: 0; bottom: 0; padding: 20px 0; overflow-y: auto; }
+        .nav-item { padding: 14px 24px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #606266; position: relative; text-decoration: none; }
+        .nav-item:hover { background-color: #ecf5ff; color: #409eff; }
+        .nav-item.active { background-color: #e6f7ff; color: #409eff; font-weight: 500; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background-color: #409eff; }
+        .nav-item .nav-icon { font-size: 18px; width: 24px; display: flex; justify-content: center; }
+        .sub-nav { background-color: #f8f9fb; display: none; }
+        .sub-nav.show { display: block; }
+        .sub-nav-item { padding: 12px 24px 12px 60px; cursor: pointer; font-size: 13px; color: #909399; transition: all 0.3s; text-decoration: none; display: block; }
+        .sub-nav-item:hover { color: #409eff; background-color: #ecf5ff; }
+        .sub-nav-item.active { color: #409eff; font-weight: 500; background-color: #e6f7ff; }
+        
+        .main-content { flex: 1; margin-left: 220px; padding: 24px; padding-bottom: 60px; min-height: 0; }
+        
+        .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 12px; color: #909399; }
+        .breadcrumb a { color: #409eff; text-decoration: none; }
+        .breadcrumb span { color: #303133; }
+        
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .page-title { font-size: 22px; font-weight: 600; color: #303133; }
+        .page-desc { font-size: 14px; color: #909399; margin-top: 4px; }
+        
+        .action-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3); text-decoration: none; }
+        .action-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        
+        .filter-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 20px; }
+        .filter-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+        .filter-item { flex: 1; min-width: 200px; }
+        .filter-label { display: block; font-size: 13px; color: #606266; margin-bottom: 6px; }
+        
+        .data-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
+        .table-header { padding: 16px 20px; border-bottom: 1px solid #ebeef5; display: flex; justify-content: space-between; align-items: center; }
+        .table-title { font-size: 16px; font-weight: 600; color: #303133; }
+        
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { background: #fafafa; padding: 12px 16px; text-align: left; font-size: 13px; color: #606266; font-weight: 600; border-bottom: 1px solid #ebeef5; }
+        .data-table td { padding: 12px 16px; font-size: 13px; color: #303133; border-bottom: 1px solid #ebeef5; }
+        .data-table tr:hover { background: #f5f7fa; }
+        
+        .status-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        .status-tag.success { background: #f6ffed; color: #67c23a; }
+        .status-tag.info { background: #e6f7ff; color: #409eff; }
+        .status-tag.warning { background: #fff3e0; color: #e6a23c; }
+        
+        .action-link { color: #409eff; cursor: pointer; margin-right: 12px; text-decoration: none; }
+        .action-link:hover { text-decoration: underline; }
+        .action-link.danger { color: #f56c6c; }
+        
+        .pagination { padding: 16px 20px; display: flex; justify-content: flex-end; gap: 8px; }
+        .page-btn { padding: 6px 12px; border: 1px solid #dcdfe6; background: #fff; border-radius: 4px; cursor: pointer; font-size: 13px; }
+        .page-btn:hover { border-color: #409eff; color: #409eff; }
+        .page-btn.active { background: #409eff; color: #fff; border-color: #409eff; }
+        
+        .footer { background-color: #f5f7fa; color: #909399; text-align: center; padding: 16px; font-size: 13px; border-top: 1px solid #ebeef5; position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="top-nav">
+            <div class="logo">
+                <div class="logo-icon">🦠</div>
+                <span>农业微生物研发与菌种库管理平台</span>
+            </div>
+            <div class="nav-right">
+                <div class="notification-center">
+                    <el-badge :value="3" :max="99">
+                        <span style="font-size: 20px;">🔔</span>
+                    </el-badge>
+                </div>
+                <div class="nav-user">
+                    <span style="color: #fff; font-size: 14px;">张林</span>
+                    <div class="user-avatar">张</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="side-nav">
+                <a href="index.html" class="nav-item">
+                    <span class="nav-icon">🏠</span>
+                    <span>工作台</span>
+                </a>
+                <a href="sample_list.html" class="nav-item active">
+                    <span class="nav-icon">🌱</span>
+                    <span>样品与分离</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="sample_list.html" class="sub-nav-item active">样品管理</a>
+                    <a href="isolation_list.html" class="sub-nav-item">分离记录</a>
+                    <a href="secondary_screening.html" class="sub-nav-item">复筛实验</a>
+                </div>
+                <a href="evaluation_batch.html" class="nav-item">
+                    <span class="nav-icon">🔬</span>
+                    <span>功能评价</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="identification.html" class="sub-nav-item">菌种鉴定</a>
+                    <a href="evaluation_batch.html" class="sub-nav-item">功能测试</a>
+                </div>
+                <a href="archive_audit.html" class="nav-item">
+                    <span class="nav-icon">📦</span>
+                    <span>菌种保藏</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="archive_audit.html" class="sub-nav-item">入库管理</a>
+                    <a href="inventory_management.html" class="sub-nav-item">库存管理</a>
+                </div>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span>数据分析</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📚</span>
+                    <span>知识库</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    <span>系统设置</span>
+                </a>
+            </div>
+
+            <div class="main-content">
+                <div class="breadcrumb">
+                    <a href="index.html">首页</a>
+                    <span>/</span>
+                    <a href="#">样品与分离</a>
+                    <span>/</span>
+                    <span>样品列表</span>
+                </div>
+                
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">🌱 样品列表</h1>
+                        <p class="page-desc">管理所有采集的土壤、植物等样品信息</p>
+                    </div>
+                    <a href="sample_add.html" class="action-btn">
+                        <span>➕</span> 新增样品
+                    </a>
+                </div>
+
+                <div class="filter-card">
+                    <div class="filter-row">
+                        <div class="filter-item">
+                            <label class="filter-label">样品编号</label>
+                            <el-input placeholder="请输入样品编号" prefix-icon="Search"></el-input>
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label">样品类型</label>
+                            <el-select placeholder="请选择样品类型" style="width: 100%;">
+                                <el-option label="土壤" value="soil"></el-option>
+                                <el-option label="根际土" value="rhizosphere"></el-option>
+                                <el-option label="植物根" value="root"></el-option>
+                                <el-option label="植物茎叶" value="leaf"></el-option>
+                                <el-option label="水体" value="water"></el-option>
+                            </el-select>
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label">采集日期</label>
+                            <el-date-picker type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 100%;"></el-date-picker>
+                        </div>
+                        <div class="filter-item" style="flex: 0 0 auto;">
+                            <el-button type="primary">查询</el-button>
+                            <el-button>重置</el-button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-card">
+                    <div class="table-header">
+                        <h3 class="table-title">样品记录（共 156 条）</h3>
+                        <el-button type="primary" size="small">📥 导出 Excel</el-button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox"></th>
+                                <th>样品编号</th>
+                                <th>样品类型</th>
+                                <th>采集地点</th>
+                                <th>生境描述</th>
+                                <th>pH 值</th>
+                                <th>采集日期</th>
+                                <th>采集人</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>SAMP-2026-0328-01</td>
+                                <td>根际土</td>
+                                <td>江苏省南京市江宁区</td>
+                                <td>玉米根际，酸性红壤</td>
+                                <td>6.2</td>
+                                <td>2026-03-28</td>
+                                <td>张林</td>
+                                <td><span class="status-tag success">已采集</span></td>
+                                <td>
+                                    <a href="sample_add.html" class="action-link">编辑</a>
+                                    <a href="isolation_add.html" class="action-link">分离</a>
+                                    <a href="#" class="action-link danger">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>SAMP-2026-0327-05</td>
+                                <td>土壤</td>
+                                <td>山东省青岛市崂山区</td>
+                                <td>森林腐殖层，针叶林下</td>
+                                <td>5.8</td>
+                                <td>2026-03-27</td>
+                                <td>李研究员</td>
+                                <td><span class="status-tag success">已采集</span></td>
+                                <td>
+                                    <a href="sample_add.html" class="action-link">编辑</a>
+                                    <a href="isolation_add.html" class="action-link">分离</a>
+                                    <a href="#" class="action-link danger">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>SAMP-2026-0326-03</td>
+                                <td>植物根</td>
+                                <td>河南省郑州市中牟县</td>
+                                <td>小麦根际，潮土</td>
+                                <td>7.1</td>
+                                <td>2026-03-26</td>
+                                <td>张林</td>
+                                <td><span class="status-tag success">已采集</span></td>
+                                <td>
+                                    <a href="sample_add.html" class="action-link">编辑</a>
+                                    <a href="isolation_add.html" class="action-link">分离</a>
+                                    <a href="#" class="action-link danger">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>SAMP-2026-0325-08</td>
+                                <td>植物茎叶</td>
+                                <td>安徽省合肥市肥西县</td>
+                                <td>水稻叶片，健康植株</td>
+                                <td>-</td>
+                                <td>2026-03-25</td>
+                                <td>王实验</td>
+                                <td><span class="status-tag info">已分离</span></td>
+                                <td>
+                                    <a href="sample_add.html" class="action-link">编辑</a>
+                                    <a href="isolation_add.html" class="action-link">分离</a>
+                                    <a href="#" class="action-link danger">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>SAMP-2026-0324-02</td>
+                                <td>水体</td>
+                                <td>浙江省杭州市西湖区</td>
+                                <td>池塘水，富营养化</td>
+                                <td>6.8</td>
+                                <td>2026-03-24</td>
+                                <td>张林</td>
+                                <td><span class="status-tag info">已分离</span></td>
+                                <td>
+                                    <a href="sample_add.html" class="action-link">编辑</a>
+                                    <a href="isolation_add.html" class="action-link">分离</a>
+                                    <a href="#" class="action-link danger">删除</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="pagination">
+                        <button class="page-btn">上一页</button>
+                        <button class="page-btn active">1</button>
+                        <button class="page-btn">2</button>
+                        <button class="page-btn">3</button>
+                        <button class="page-btn">下一页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Copyright © 2026 Arboray Co., Ltd. All rights reserved.</p>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        const { ElMessage } = ElementPlus;
+
+        const app = createApp({
+            setup() {
+                return {};
+            }
+        });
+
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>

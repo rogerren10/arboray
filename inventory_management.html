@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>库存管理 - 农业微生物研发与菌种库管理平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue@2.3.1/dist/index.iife.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; background-color: #f5f7fa; color: #333; }
+        #app { display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .top-nav { background-color: #1a1a2e; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+        .logo { font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .notification-center { position: relative; cursor: pointer; padding: 8px; border-radius: 6px; transition: background-color 0.3s; }
+        .notification-center:hover { background-color: rgba(255,255,255,0.1); }
+        .nav-user { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px; border-radius: 6px; transition: background-color 0.3s; }
+        .nav-user:hover { background-color: rgba(255,255,255,0.1); }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 500; }
+        
+        .main-container { flex: 1; display: flex; margin-top: 60px; }
+        .side-nav { background-color: #ffffff; box-shadow: 2px 0 8px rgba(0,0,0,0.08); width: 220px; position: fixed; top: 60px; left: 0; bottom: 0; padding: 20px 0; overflow-y: auto; }
+        .nav-item { padding: 14px 24px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #606266; position: relative; text-decoration: none; }
+        .nav-item:hover { background-color: #ecf5ff; color: #409eff; }
+        .nav-item.active { background-color: #e6f7ff; color: #409eff; font-weight: 500; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background-color: #409eff; }
+        .nav-item .nav-icon { font-size: 18px; width: 24px; display: flex; justify-content: center; }
+        .sub-nav { background-color: #f8f9fb; display: none; }
+        .sub-nav.show { display: block; }
+        .sub-nav-item { padding: 12px 24px 12px 60px; cursor: pointer; font-size: 13px; color: #909399; transition: all 0.3s; text-decoration: none; display: block; }
+        .sub-nav-item:hover { color: #409eff; background-color: #ecf5ff; }
+        .sub-nav-item.active { color: #409eff; font-weight: 500; background-color: #e6f7ff; }
+        
+        .main-content { flex: 1; margin-left: 220px; padding: 24px; padding-bottom: 60px; min-height: 0; }
+        
+        .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 12px; color: #909399; }
+        .breadcrumb a { color: #409eff; text-decoration: none; }
+        .breadcrumb span { color: #303133; }
+        
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .page-title { font-size: 22px; font-weight: 600; color: #303133; }
+        .page-desc { font-size: 14px; color: #909399; margin-top: 4px; }
+        
+        .tabs-container { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
+        .tabs-header { display: flex; border-bottom: 1px solid #ebeef5; background: #fafafa; }
+        .tab-item { padding: 16px 24px; cursor: pointer; font-size: 14px; color: #606266; border-bottom: 2px solid transparent; transition: all 0.3s; display: flex; align-items: center; gap: 8px; }
+        .tab-item:hover { background: #ecf5ff; color: #409eff; }
+        .tab-item.active { color: #409eff; border-bottom-color: #409eff; background: #fff; font-weight: 500; }
+        .tab-content { padding: 24px; display: none; }
+        .tab-content.active { display: block; }
+        
+        .filter-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 20px; }
+        .filter-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+        .filter-item { flex: 1; min-width: 200px; }
+        .filter-label { display: block; font-size: 13px; color: #606266; margin-bottom: 6px; }
+        
+        .data-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
+        .table-header { padding: 16px 20px; border-bottom: 1px solid #ebeef5; display: flex; justify-content: space-between; align-items: center; }
+        .table-title { font-size: 16px; font-weight: 600; color: #303133; }
+        
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { background: #fafafa; padding: 12px 16px; text-align: left; font-size: 13px; color: #606266; font-weight: 600; border-bottom: 1px solid #ebeef5; }
+        .data-table td { padding: 12px 16px; font-size: 13px; color: #303133; border-bottom: 1px solid #ebeef5; }
+        .data-table tr:hover { background: #f5f7fa; }
+        
+        .status-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        .status-tag.success { background: #f6ffed; color: #67c23a; }
+        .status-tag.info { background: #e6f7ff; color: #409eff; }
+        .status-tag.warning { background: #fff3e0; color: #e6a23c; }
+        .status-tag.danger { background: #ffeaea; color: #f56c6c; }
+        
+        .action-link { color: #409eff; cursor: pointer; margin-right: 12px; text-decoration: none; }
+        .action-link:hover { text-decoration: underline; }
+        
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); position: relative; overflow: hidden; }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+        .stat-card.blue::before { background: linear-gradient(180deg, #409eff, #a0cfff); }
+        .stat-card.green::before { background: linear-gradient(180deg, #67c23a, #b3e19d); }
+        .stat-card.orange::before { background: linear-gradient(180deg, #e6a23c, #f3d19e); }
+        .stat-card.red::before { background: linear-gradient(180deg, #f56c6c, #fbc4c4); }
+        .stat-label { font-size: 13px; color: #909399; margin-bottom: 8px; }
+        .stat-value { font-size: 32px; font-weight: 600; color: #303133; margin-bottom: 4px; }
+        .stat-desc { font-size: 12px; color: #909399; }
+        .stat-value.blue { color: #409eff; }
+        .stat-value.green { color: #67c23a; }
+        .stat-value.orange { color: #e6a23c; }
+        .stat-value.red { color: #f56c6c; }
+        
+        .chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px; }
+        .chart-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        .chart-title { font-size: 16px; font-weight: 600; color: #303133; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .chart-container { height: 300px; }
+        
+        /* 库存总览样式 */
+        .view-toggle { display: flex; gap: 12px; margin-bottom: 20px; }
+        .toggle-btn { padding: 8px 16px; border: 1px solid #dcdfe6; background: #fff; border-radius: 4px; cursor: pointer; font-size: 13px; transition: all 0.3s; }
+        .toggle-btn:hover { border-color: #409eff; color: #409eff; }
+        .toggle-btn.active { background: #409eff; color: #fff; border-color: #409eff; }
+        
+        .legend { display: flex; gap: 20px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #606266; }
+        .legend-color { width: 20px; height: 20px; border-radius: 4px; }
+        
+        .storage-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+        
+        .fridge-card { background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%); border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; transition: all 0.3s; }
+        .fridge-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+        .fridge-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .fridge-name { font-size: 15px; font-weight: 600; color: #303133; display: flex; align-items: center; gap: 8px; }
+        .fridge-temp { background: #e6f7ff; color: #409eff; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        
+        .shelf-section { margin-bottom: 12px; }
+        .shelf-header { display: flex; justify-content: space-between; font-size: 13px; color: #64748b; margin-bottom: 8px; padding: 4px 0; }
+        
+        .drawer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .drawer-cell { aspect-ratio: 1; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; position: relative; min-height: 60px; }
+        .drawer-cell:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .drawer-cell.empty { background: #fff; border: 1px dashed #cbd5e1; }
+        .drawer-cell.temporary { background: linear-gradient(135deg, #ffd700 0%, #ffec8b 100%); border: 1px solid #e6a23c; }
+        .drawer-cell.formal { background: linear-gradient(135deg, #409eff 0%, #67c23a 100%); border: 1px solid #3b82f6; }
+        .drawer-cell.inactivated { background: linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%); border: 1px solid #64748b; opacity: 0.7; }
+        .drawer-label { font-size: 11px; font-weight: 600; color: #475569; }
+        .drawer-count { position: absolute; top: 4px; right: 4px; background: #ef4444; color: white; font-size: 10px; padding: 1px 5px; border-radius: 10px; }
+        
+        .tooltip { position: fixed; background: rgba(0, 0, 0, 0.85); color: white; padding: 8px 12px; border-radius: 6px; font-size: 12px; z-index: 1000; pointer-events: none; white-space: pre-line; max-width: 250px; }
+        
+        .pagination { padding: 16px 20px; display: flex; justify-content: flex-end; gap: 8px; }
+        .page-btn { padding: 6px 12px; border: 1px solid #dcdfe6; background: #fff; border-radius: 4px; cursor: pointer; font-size: 13px; }
+        .page-btn:hover { border-color: #409eff; color: #409eff; }
+        .page-btn.active { background: #409eff; color: #fff; border-color: #409eff; }
+        
+        .footer { background-color: #f5f7fa; color: #909399; text-align: center; padding: 16px; font-size: 13px; border-top: 1px solid #ebeef5; position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="top-nav">
+            <div class="logo">
+                <div class="logo-icon">🦠</div>
+                <span>农业微生物研发与菌种库管理平台</span>
+            </div>
+            <div class="nav-right">
+                <div class="notification-center">
+                    <el-badge :value="3" :max="99">
+                        <span style="font-size: 20px;">🔔</span>
+                    </el-badge>
+                </div>
+                <div class="nav-user">
+                    <span style="color: #fff; font-size: 14px;">张林</span>
+                    <div class="user-avatar">张</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="side-nav">
+                <a href="index.html" class="nav-item">
+                    <span class="nav-icon">🏠</span>
+                    <span>工作台</span>
+                </a>
+                <a href="sample_list.html" class="nav-item">
+                    <span class="nav-icon">🌱</span>
+                    <span>样品与分离</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="sample_list.html" class="sub-nav-item">样品管理</a>
+                    <a href="isolation_list.html" class="sub-nav-item">分离记录</a>
+                    <a href="secondary_screening.html" class="sub-nav-item">复筛实验</a>
+                </div>
+                <a href="evaluation_batch.html" class="nav-item">
+                    <span class="nav-icon">🔬</span>
+                    <span>功能评价</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="identification.html" class="sub-nav-item">菌种鉴定</a>
+                    <a href="evaluation_batch.html" class="sub-nav-item">功能测试</a>
+                </div>
+                <a href="archive_audit.html" class="nav-item active">
+                    <span class="nav-icon">📦</span>
+                    <span>菌种保藏</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="archive_audit.html" class="sub-nav-item">入库管理</a>
+                    <a href="inventory_management.html" class="sub-nav-item active">库存管理</a>
+                </div>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span>数据分析</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📚</span>
+                    <span>知识库</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    <span>系统设置</span>
+                </a>
+            </div>
+
+            <div class="main-content">
+                <div class="breadcrumb">
+                    <a href="index.html">首页</a>
+                    <span>/</span>
+                    <a href="archive_audit.html">菌种保藏</a>
+                    <span>/</span>
+                    <span>库存管理</span>
+                </div>
+                
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">📦 库存管理</h1>
+                        <p class="page-desc">菌种库存查询、统计与总览</p>
+                    </div>
+                </div>
+
+                <div class="tabs-container">
+                    <div class="tabs-header">
+                        <div class="tab-item" :class="{ active: activeTab === 'search' }" @click="activeTab = 'search'">
+                            🔍 库存查询
+                        </div>
+                        <div class="tab-item" :class="{ active: activeTab === 'stats' }" @click="activeTab = 'stats'">
+                            📊 库存统计
+                        </div>
+                        <div class="tab-item" :class="{ active: activeTab === 'overview' }" @click="activeTab = 'overview'">
+                            📦 库存总览
+                        </div>
+                    </div>
+
+                    <!-- 库存查询标签页 -->
+                    <div class="tab-content" :class="{ active: activeTab === 'search' }">
+                        <div class="filter-card">
+                            <div class="filter-row">
+                                <div class="filter-item" style="flex: 2;">
+                                    <label class="filter-label">关键字搜索</label>
+                                    <el-input 
+                                        v-model="filters.keyword" 
+                                        placeholder="菌株编号 / 菌种名称（中文或拉丁名）" 
+                                        prefix-icon="Search"
+                                        clearable
+                                        @keyup.enter="handleSearch"
+                                    ></el-input>
+                                </div>
+                                <div class="filter-item">
+                                    <label class="filter-label">存放设备</label>
+                                    <el-select 
+                                        v-model="filters.freezer" 
+                                        placeholder="选择存放设备" 
+                                        style="width: 100%;"
+                                        clearable
+                                    >
+                                        <el-option label="1 号超低温冰箱 (-80℃)" value="freezer_1"></el-option>
+                                        <el-option label="2 号超低温冰箱 (-80℃)" value="freezer_2"></el-option>
+                                        <el-option label="3 号低温冰箱 (-20℃)" value="freezer_3"></el-option>
+                                        <el-option label="4 号液氮罐" value="freezer_4"></el-option>
+                                    </el-select>
+                                </div>
+                                <div class="filter-item">
+                                    <label class="filter-label">冻存盒号</label>
+                                    <el-input 
+                                        v-model="filters.boxNumber" 
+                                        placeholder="如：A-01" 
+                                        style="width: 100%;"
+                                        clearable
+                                    ></el-input>
+                                </div>
+                                <div class="filter-item">
+                                    <label class="filter-label">菌株状态</label>
+                                    <el-select 
+                                        v-model="filters.status" 
+                                        placeholder="选择状态" 
+                                        style="width: 100%;"
+                                        clearable
+                                    >
+                                        <el-option label="在库" value="in_stock"></el-option>
+                                        <el-option label="已借出" value="borrowed"></el-option>
+                                        <el-option label="已耗尽" value="exhausted"></el-option>
+                                    </el-select>
+                                </div>
+                                <div class="filter-item" style="flex: 0 0 auto;">
+                                    <el-button type="primary" @click="handleSearch">🔍 查询</el-button>
+                                    <el-button @click="handleReset">重置</el-button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="data-card">
+                            <div class="table-header">
+                                <h3 class="table-title">库存列表（共 {{ inventoryList.length }} 株）</h3>
+                                <el-button type="primary" size="small">📥 导出 Excel</el-button>
+                            </div>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>菌株编号</th>
+                                        <th>菌种名称</th>
+                                        <th>拉丁学名</th>
+                                        <th>保藏日期</th>
+                                        <th>存放位置</th>
+                                        <th>剩余数量 (支)</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="item in inventoryList" :key="item.strainId">
+                                        <td><strong>{{ item.strainId }}</strong></td>
+                                        <td>{{ item.name }}</td>
+                                        <td><em>{{ item.latinName }}</em></td>
+                                        <td>{{ item.archiveDate }}</td>
+                                        <td>{{ item.location }}</td>
+                                        <td>
+                                            <span :style="{ color: item.quantity <= 2 ? '#f56c6c' : '#67c23a', fontWeight: '600' }">
+                                                {{ item.quantity }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="status-tag" :class="getStatusClass(item.status)">
+                                                {{ getStatusText(item.status) }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a :href="`strain_detail.html?id=${item.strainId}`" class="action-link">📋 详情</a>
+                                            <a @click="applyBorrow(item)" class="action-link">📝 领用</a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="pagination">
+                                <button class="page-btn">上一页</button>
+                                <button class="page-btn active">1</button>
+                                <button class="page-btn">2</button>
+                                <button class="page-btn">3</button>
+                                <button class="page-btn">下一页</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 库存统计标签页 -->
+                    <div class="tab-content" :class="{ active: activeTab === 'stats' }">
+                        <div class="stats-row">
+                            <div class="stat-card blue">
+                                <div class="stat-label">库存总量</div>
+                                <div class="stat-value blue">127</div>
+                                <div class="stat-desc">在库菌株总数</div>
+                            </div>
+                            <div class="stat-card green">
+                                <div class="stat-label">本月入库</div>
+                                <div class="stat-value green">23</div>
+                                <div class="stat-desc">本月新增菌株</div>
+                            </div>
+                            <div class="stat-card orange">
+                                <div class="stat-label">即将耗尽</div>
+                                <div class="stat-value orange">5</div>
+                                <div class="stat-desc">库存 ≤ 2 支预警</div>
+                            </div>
+                            <div class="stat-card red">
+                                <div class="stat-label">已借出</div>
+                                <div class="stat-value red">8</div>
+                                <div class="stat-desc">外借菌株数</div>
+                            </div>
+                        </div>
+
+                        <div class="chart-grid">
+                            <div class="chart-card">
+                                <div class="chart-title">🦠 按菌种分类统计</div>
+                                <div id="categoryChart" class="chart-container"></div>
+                            </div>
+                            <div class="chart-card">
+                                <div class="chart-title">❄️ 按保藏方式统计</div>
+                                <div id="methodChart" class="chart-container"></div>
+                            </div>
+                        </div>
+
+                        <div class="chart-grid">
+                            <div class="chart-card">
+                                <div class="chart-title">🌍 按来源地统计</div>
+                                <div id="sourceChart" class="chart-container"></div>
+                            </div>
+                            <div class="chart-card">
+                                <div class="chart-title">📅 月度入库趋势</div>
+                                <div id="trendChart" class="chart-container"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 库存总览标签页 -->
+                    <div class="tab-content" :class="{ active: activeTab === 'overview' }">
+                        <div class="view-toggle" style="margin-bottom: 20px;">
+                            <button class="toggle-btn" :class="{ active: currentView === 'all' }" @click="currentView = 'all'">全部</button>
+                            <button class="toggle-btn" :class="{ active: currentView === 'temporary' }" @click="currentView = 'temporary'">仅临时库</button>
+                            <button class="toggle-btn" :class="{ active: currentView === 'formal' }" @click="currentView = 'formal'">仅正式库</button>
+                        </div>
+
+                        <div class="legend" style="display: flex; gap: 20px; margin-bottom: 20px; align-items: center;">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(135deg, #ffd700 0%, #ffec8b 100%); border: 1px solid #e6a23c;"></div>
+                                <span>临时菌株</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(135deg, #409eff 0%, #67c23a 100%); border: 1px solid #3b82f6;"></div>
+                                <span>正式菌株</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%); border: 1px solid #64748b;"></div>
+                                <span>已钝化</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: #fff; border: 1px dashed #cbd5e1;"></div>
+                                <span>空位</span>
+                            </div>
+                        </div>
+
+                        <div class="storage-container">
+                            <!-- 1 号冰箱 -->
+                            <div class="fridge-card">
+                                <div class="fridge-header">
+                                    <span class="fridge-name">🧊 1 号冰箱 (-80℃)</span>
+                                    <span class="fridge-temp">-80℃</span>
+                                </div>
+                                
+                                <div class="shelf-section">
+                                    <div class="shelf-header">
+                                        <span>上层</span>
+                                        <span>使用率 75%</span>
+                                    </div>
+                                    <div class="drawer-grid">
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-001\n枯草芽孢杆菌\n入库：2026-03-20')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-1</span>
+                                            <span class="drawer-count">3</span>
+                                        </div>
+                                        <div class="drawer-cell temporary" @mouseenter="showTooltip($event, 'TMP-260324-002\n待入库审核\n抑菌圈：23.5mm')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-2</span>
+                                            <span class="drawer-count">2</span>
+                                        </div>
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-003\n解淀粉芽孢杆菌\n入库：2026-03-18')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-3</span>
+                                            <span class="drawer-count">1</span>
+                                        </div>
+                                        <div class="drawer-cell empty" @mouseenter="showTooltip($event, '空位\n可存放')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-4</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="shelf-section">
+                                    <div class="shelf-header">
+                                        <span>中层</span>
+                                        <span>使用率 50%</span>
+                                    </div>
+                                    <div class="drawer-grid">
+                                        <div class="drawer-cell empty" @mouseenter="showTooltip($event, '空位\n可存放')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">2-1</span>
+                                        </div>
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-005\n多粘类芽孢杆菌\n入库：2026-03-15')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">2-2</span>
+                                            <span class="drawer-count">2</span>
+                                        </div>
+                                        <div class="drawer-cell temporary" @mouseenter="showTooltip($event, 'TMP-260323-007\n待入库审核\n解磷圈：18.2mm')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">2-3</span>
+                                            <span class="drawer-count">1</span>
+                                        </div>
+                                        <div class="drawer-cell empty" @mouseenter="showTooltip($event, '空位\n可存放')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">2-4</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="shelf-section">
+                                    <div class="shelf-header">
+                                        <span>下层</span>
+                                        <span>使用率 25%</span>
+                                    </div>
+                                    <div class="drawer-grid">
+                                        <div class="drawer-cell empty" @mouseenter="showTooltip($event, '空位\n可存放')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">3-1</span>
+                                        </div>
+                                        <div class="drawer-cell empty" @mouseenter="showTooltip($event, '空位\n可存放')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">3-2</span>
+                                        </div>
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-008\n地衣芽孢杆菌\n入库：2026-03-10')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">3-3</span>
+                                            <span class="drawer-count">1</span>
+                                        </div>
+                                        <div class="drawer-cell empty" @mouseenter="showTooltip($event, '空位\n可存放')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">3-4</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 2 号冰箱 -->
+                            <div class="fridge-card">
+                                <div class="fridge-header">
+                                    <span class="fridge-name">🧊 2 号冰箱 (-20℃)</span>
+                                    <span class="fridge-temp">-20℃</span>
+                                </div>
+                                
+                                <div class="shelf-section">
+                                    <div class="shelf-header">
+                                        <span>上层</span>
+                                        <span>使用率 100%</span>
+                                    </div>
+                                    <div class="drawer-grid">
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-010\n贝莱斯芽孢杆菌\n入库：2026-03-22')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-1</span>
+                                            <span class="drawer-count">4</span>
+                                        </div>
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-011\n甲基营养型芽孢杆菌\n入库：2026-03-21')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-2</span>
+                                            <span class="drawer-count">3</span>
+                                        </div>
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-012\n萎缩芽孢杆菌\n入库：2026-03-20')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-3</span>
+                                            <span class="drawer-count">2</span>
+                                        </div>
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-013\n短小芽孢杆菌\n入库：2026-03-19')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-4</span>
+                                            <span class="drawer-count">2</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="shelf-section">
+                                    <div class="shelf-header">
+                                        <span>中层</span>
+                                        <span>使用率 75%</span>
+                                    </div>
+                                    <div class="drawer-grid">
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-014\n蜡样芽孢杆菌\n入库：2026-03-18')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">2-1</span>
+                                            <span class="drawer-count">3</span>
+                                        </div>
+                                        <div class="drawer-cell temporary" @mouseenter="showTooltip($event, 'TMP-260322-011\n待入库审核\n抑菌圈：21.0mm')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">2-2</span>
+                                            <span class="drawer-count">2</span>
+                                        </div>
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-016\n巨大芽孢杆菌\n入库：2026-03-16')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">2-3</span>
+                                            <span class="drawer-count">1</span>
+                                        </div>
+                                        <div class="drawer-cell empty" @mouseenter="showTooltip($event, '空位\n可存放')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">2-4</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 液氮罐 -->
+                            <div class="fridge-card">
+                                <div class="fridge-header">
+                                    <span class="fridge-name">❄️ 液氮罐 A</span>
+                                    <span class="fridge-temp">-196℃</span>
+                                </div>
+                                
+                                <div class="shelf-section">
+                                    <div class="shelf-header">
+                                        <span>上层</span>
+                                        <span>使用率 60%</span>
+                                    </div>
+                                    <div class="drawer-grid">
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-020\n核心菌种\n入库：2026-03-01')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-1</span>
+                                            <span class="drawer-count">5</span>
+                                        </div>
+                                        <div class="drawer-cell formal" @mouseenter="showTooltip($event, 'AGRI-ST-2026-021\n核心菌种\n入库：2026-03-01')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-2</span>
+                                            <span class="drawer-count">4</span>
+                                        </div>
+                                        <div class="drawer-cell empty" @mouseenter="showTooltip($event, '空位\n可存放')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-3</span>
+                                        </div>
+                                        <div class="drawer-cell empty" @mouseenter="showTooltip($event, '空位\n可存放')" @mouseleave="hideTooltip">
+                                            <span class="drawer-label">1-4</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="tooltip.visible" class="tooltip" :style="{ left: tooltip.x + 'px', top: tooltip.y + 'px' }">
+                            {{ tooltip.content }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Copyright © 2026 Arboray Co., Ltd. All rights reserved.</p>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted, nextTick, watch } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+
+        const app = createApp({
+            setup() {
+                const activeTab = ref('search');
+                const currentView = ref('all');
+
+                const filters = reactive({
+                    keyword: '',
+                    freezer: '',
+                    boxNumber: '',
+                    status: ''
+                });
+
+                const inventoryList = ref([
+                    {
+                        strainId: 'AGRI-ST-2026-001',
+                        name: '枯草芽孢杆菌',
+                        latinName: 'Bacillus subtilis',
+                        archiveDate: '2026-03-24',
+                        location: '1 号冰箱 -A-01-1-3',
+                        quantity: 5,
+                        status: 'in_stock'
+                    },
+                    {
+                        strainId: 'AGRI-ST-2026-002',
+                        name: '解淀粉芽孢杆菌',
+                        latinName: 'Bacillus amyloliquefaciens',
+                        archiveDate: '2026-03-23',
+                        location: '1 号冰箱 -A-02-2-1',
+                        quantity: 3,
+                        status: 'in_stock'
+                    },
+                    {
+                        strainId: 'AGRI-ST-2026-003',
+                        name: '哈茨木霉',
+                        latinName: 'Trichoderma harzianum',
+                        archiveDate: '2026-03-22',
+                        location: '2 号冰箱 -B-01-1-5',
+                        quantity: 1,
+                        status: 'in_stock'
+                    },
+                    {
+                        strainId: 'AGRI-ST-2026-004',
+                        name: '荧光假单胞菌',
+                        latinName: 'Pseudomonas fluorescens',
+                        archiveDate: '2026-03-21',
+                        location: '1 号冰箱 -A-03-3-2',
+                        quantity: 0,
+                        status: 'exhausted'
+                    },
+                    {
+                        strainId: 'AGRI-ST-2026-005',
+                        name: '多粘类芽孢杆菌',
+                        latinName: 'Paenibacillus polymyxa',
+                        archiveDate: '2026-03-20',
+                        location: '3 号冰箱 -C-01-1-1',
+                        quantity: 2,
+                        status: 'borrowed'
+                    }
+                ]);
+
+                const tooltip = reactive({
+                    visible: false,
+                    x: 0,
+                    y: 0,
+                    content: ''
+                });
+
+                const getStatusClass = (status) => {
+                    const classMap = {
+                        'in_stock': 'success',
+                        'borrowed': 'info',
+                        'exhausted': 'danger'
+                    };
+                    return classMap[status] || 'info';
+                };
+
+                const getStatusText = (status) => {
+                    const textMap = {
+                        'in_stock': '在库',
+                        'borrowed': '已借出',
+                        'exhausted': '已耗尽'
+                    };
+                    return textMap[status] || status;
+                };
+
+                const handleSearch = () => {
+                    ElMessage.success('查询条件已应用');
+                };
+
+                const handleReset = () => {
+                    filters.keyword = '';
+                    filters.freezer = '';
+                    filters.boxNumber = '';
+                    filters.status = '';
+                    ElMessage.success('筛选条件已重置');
+                };
+
+                const applyBorrow = (item) => {
+                    if (item.status !== 'in_stock' || item.quantity <= 0) {
+                        ElMessage.warning('该菌株不可领用');
+                        return;
+                    }
+
+                    ElMessageBox.prompt('请填写领用用途和数量', '领用申请', {
+                        confirmButtonText: '提交申请',
+                        cancelButtonText: '取消',
+                        inputPlaceholder: '如：实验研究，需要 2 支',
+                        inputType: 'textarea'
+                    }).then(({ value }) => {
+                        ElMessage.success('领用申请已提交，请等待审核');
+                    });
+                };
+
+                const showTooltip = (event, content) => {
+                    tooltip.content = content;
+                    tooltip.x = event.clientX + 10;
+                    tooltip.y = event.clientY + 10;
+                    tooltip.visible = true;
+                };
+
+                const hideTooltip = () => {
+                    tooltip.visible = false;
+                };
+
+                const initCharts = () => {
+                    nextTick(() => {
+                        // 菌种分类饼图
+                        const categoryChart = echarts.init(document.getElementById('categoryChart'));
+                        categoryChart.setOption({
+                            tooltip: { trigger: 'item', formatter: '{b}: {c}株 ({d}%)' },
+                            legend: { orient: 'vertical', left: 'left', data: ['细菌', '真菌', '放线菌', '酵母菌'] },
+                            series: [{
+                                name: '菌种分类',
+                                type: 'pie',
+                                radius: '65%',
+                                data: [
+                                    { value: 51, name: '细菌', itemStyle: { color: '#409eff' } },
+                                    { value: 38, name: '真菌', itemStyle: { color: '#67c23a' } },
+                                    { value: 25, name: '放线菌', itemStyle: { color: '#e6a23c' } },
+                                    { value: 13, name: '酵母菌', itemStyle: { color: '#f56c6c' } }
+                                ]
+                            }]
+                        });
+
+                        // 保藏方式柱状图
+                        const methodChart = echarts.init(document.getElementById('methodChart'));
+                        methodChart.setOption({
+                            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                            xAxis: { type: 'category', data: ['甘油管 -80℃', '甘油管 -20℃', '冷冻干燥', '液氮保藏', '斜面保藏'] },
+                            yAxis: { type: 'value' },
+                            series: [{
+                                type: 'bar',
+                                barWidth: '50%',
+                                label: { show: true, position: 'top' },
+                                data: [
+                                    { value: 58, itemStyle: { color: '#409eff' } },
+                                    { value: 23, itemStyle: { color: '#67c23a' } },
+                                    { value: 19, itemStyle: { color: '#e6a23c' } },
+                                    { value: 15, itemStyle: { color: '#f56c6c' } },
+                                    { value: 12, itemStyle: { color: '#909399' } }
+                                ]
+                            }]
+                        });
+
+                        // 来源地饼图
+                        const sourceChart = echarts.init(document.getElementById('sourceChart'));
+                        sourceChart.setOption({
+                            tooltip: { trigger: 'item', formatter: '{b}: {c}株 ({d}%)' },
+                            series: [{
+                                name: '来源地',
+                                type: 'pie',
+                                radius: ['40%', '70%'],
+                                data: [
+                                    { value: 35, name: '江苏' },
+                                    { value: 28, name: '浙江' },
+                                    { value: 22, name: '山东' },
+                                    { value: 18, name: '安徽' },
+                                    { value: 24, name: '其他' }
+                                ]
+                            }]
+                        });
+
+                        // 月度趋势折线图
+                        const trendChart = echarts.init(document.getElementById('trendChart'));
+                        trendChart.setOption({
+                            tooltip: { trigger: 'axis' },
+                            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                            xAxis: { type: 'category', boundaryGap: false, data: ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月'] },
+                            yAxis: { type: 'value' },
+                            series: [{
+                                name: '入库数量',
+                                type: 'line',
+                                smooth: true,
+                                data: [15, 23, 19, 31, 28, 23],
+                                areaStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: 'rgba(64, 158, 255, 0.5)' },
+                                        { offset: 1, color: 'rgba(64, 158, 255, 0.05)' }
+                                    ])
+                                },
+                                itemStyle: { color: '#409eff' }
+                            }]
+                        });
+
+                        window.addEventListener('resize', () => {
+                            categoryChart.resize();
+                            methodChart.resize();
+                            sourceChart.resize();
+                            trendChart.resize();
+                        });
+                    });
+                };
+
+                // 监听标签页切换
+                watch(activeTab, (newTab) => {
+                    if (newTab === 'stats') {
+                        setTimeout(() => {
+                            initCharts();
+                        }, 100);
+                    }
+                });
+
+                return {
+                    activeTab,
+                    currentView,
+                    filters,
+                    inventoryList,
+                    tooltip,
+                    getStatusClass,
+                    getStatusText,
+                    handleSearch,
+                    handleReset,
+                    applyBorrow,
+                    showTooltip,
+                    hideTooltip
+                };
+            }
+        });
+
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>

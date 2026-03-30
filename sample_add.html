@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>样品登记 - 农业微生物研发与菌种库管理平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue@2.3.1/dist/index.iife.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; background-color: #f5f7fa; color: #333; }
+        #app { display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .top-nav { background-color: #1a1a2e; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+        .logo { font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .notification-center { position: relative; cursor: pointer; padding: 8px; border-radius: 6px; transition: background-color 0.3s; }
+        .notification-center:hover { background-color: rgba(255,255,255,0.1); }
+        .nav-user { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px; border-radius: 6px; transition: background-color 0.3s; }
+        .nav-user:hover { background-color: rgba(255,255,255,0.1); }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 500; }
+        
+        .main-container { flex: 1; display: flex; margin-top: 60px; }
+        .side-nav { background-color: #ffffff; box-shadow: 2px 0 8px rgba(0,0,0,0.08); width: 220px; position: fixed; top: 60px; left: 0; bottom: 0; padding: 20px 0; overflow-y: auto; }
+        .nav-item { padding: 14px 24px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #606266; position: relative; text-decoration: none; }
+        .nav-item:hover { background-color: #ecf5ff; color: #409eff; }
+        .nav-item.active { background-color: #e6f7ff; color: #409eff; font-weight: 500; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background-color: #409eff; }
+        .nav-item .nav-icon { font-size: 18px; width: 24px; display: flex; justify-content: center; }
+        .sub-nav { background-color: #f8f9fb; display: none; }
+        .sub-nav.show { display: block; }
+        .sub-nav-item { padding: 12px 24px 12px 60px; cursor: pointer; font-size: 13px; color: #909399; transition: all 0.3s; text-decoration: none; display: block; }
+        .sub-nav-item:hover { color: #409eff; background-color: #ecf5ff; }
+        .sub-nav-item.active { color: #409eff; font-weight: 500; background-color: #e6f7ff; }
+        
+        .main-content { flex: 1; margin-left: 220px; padding: 24px; padding-bottom: 60px; min-height: 0; }
+        
+        .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 12px; color: #909399; }
+        .breadcrumb a { color: #409eff; text-decoration: none; }
+        .breadcrumb span { color: #303133; }
+        
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .page-title { font-size: 22px; font-weight: 600; color: #303133; }
+        .page-desc { font-size: 14px; color: #909399; margin-top: 4px; }
+        
+        .form-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); padding: 24px; }
+        .form-section { margin-bottom: 24px; }
+        .section-title { font-size: 16px; font-weight: 600; color: #303133; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #ebeef5; }
+        
+        .form-row { display: flex; gap: 20px; margin-bottom: 16px; flex-wrap: wrap; }
+        .form-item { flex: 1; min-width: 250px; }
+        .form-item.full-width { flex: 0 0 100%; }
+        .form-label { display: block; font-size: 13px; color: #606266; margin-bottom: 8px; }
+        .form-label .required { color: #f56c6c; margin-right: 4px; }
+        
+        .form-actions { display: flex; gap: 12px; justify-content: flex-end; padding-top: 20px; border-top: 1px solid #ebeef5; margin-top: 20px; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .btn-secondary { background: #f5f7fa; color: #606266; border: 1px solid #dcdfe6; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .btn-secondary:hover { background: #e4e7ed; }
+        
+        .footer { background-color: #f5f7fa; color: #909399; text-align: center; padding: 16px; font-size: 13px; border-top: 1px solid #ebeef5; position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="top-nav">
+            <div class="logo">
+                <div class="logo-icon">🦠</div>
+                <span>农业微生物研发与菌种库管理平台</span>
+            </div>
+            <div class="nav-right">
+                <div class="notification-center">
+                    <el-badge :value="3" :max="99">
+                        <span style="font-size: 20px;">🔔</span>
+                    </el-badge>
+                </div>
+                <div class="nav-user">
+                    <span style="color: #fff; font-size: 14px;">张林</span>
+                    <div class="user-avatar">张</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="side-nav">
+                <a href="index.html" class="nav-item">
+                    <span class="nav-icon">🏠</span>
+                    <span>工作台</span>
+                </a>
+                <a href="sample_list.html" class="nav-item active">
+                    <span class="nav-icon">🌱</span>
+                    <span>样品与分离</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="sample_list.html" class="sub-nav-item active">样品管理</a>
+                    <a href="isolation_list.html" class="sub-nav-item">分离记录</a>
+                    <a href="secondary_screening.html" class="sub-nav-item">复筛实验</a>
+                </div>
+                <a href="evaluation_batch.html" class="nav-item">
+                    <span class="nav-icon">🔬</span>
+                    <span>功能评价</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="identification.html" class="sub-nav-item">菌种鉴定</a>
+                    <a href="evaluation_batch.html" class="sub-nav-item">功能测试</a>
+                </div>
+                <a href="archive_audit.html" class="nav-item">
+                    <span class="nav-icon">📦</span>
+                    <span>菌种保藏</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="archive_audit.html" class="sub-nav-item">入库管理</a>
+                    <a href="inventory_management.html" class="sub-nav-item">库存管理</a>
+                </div>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span>数据分析</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📚</span>
+                    <span>知识库</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    <span>系统设置</span>
+                </a>
+            </div>
+
+            <div class="main-content">
+                <div class="breadcrumb">
+                    <a href="index.html">首页</a>
+                    <span>/</span>
+                    <a href="sample_list.html">样品列表</a>
+                    <span>/</span>
+                    <span>样品登记</span>
+                </div>
+                
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">🌱 样品登记</h1>
+                        <p class="page-desc">录入土壤、植物等样品的基础信息</p>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <form @submit.prevent="handleSubmit">
+                        <div class="form-section">
+                            <h3 class="section-title">📋 基本信息</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 样品编号
+                                    </label>
+                                    <el-input :value="sampleCode" disabled placeholder="系统自动生成"></el-input>
+                                    <div style="font-size: 12px; color: #909399; margin-top: 4px;">编号规则：SAMP-年份 - 月日 - 流水号</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 样品类型
+                                    </label>
+                                    <el-select v-model="form.sampleType" placeholder="请选择样品类型" style="width: 100%;">
+                                        <el-option label="土壤" value="soil"></el-option>
+                                        <el-option label="根际土" value="rhizosphere"></el-option>
+                                        <el-option label="植物根" value="root"></el-option>
+                                        <el-option label="植物茎叶" value="leaf"></el-option>
+                                        <el-option label="水体" value="water"></el-option>
+                                        <el-option label="其他" value="other"></el-option>
+                                    </el-select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 采集日期
+                                    </label>
+                                    <el-date-picker v-model="form.collectDate" type="date" placeholder="选择日期" style="width: 100%;" value-format="YYYY-MM-DD"></el-date-picker>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 采集人
+                                    </label>
+                                    <el-input v-model="form.collector" placeholder="请输入采集人姓名"></el-input>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">📍 采集地点信息</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 省份
+                                    </label>
+                                    <el-select v-model="form.province" placeholder="选择省份" style="width: 100%;" filterable>
+                                        <el-option label="江苏省" value="jiangsu"></el-option>
+                                        <el-option label="山东省" value="shandong"></el-option>
+                                        <el-option label="河南省" value="henan"></el-option>
+                                        <el-option label="安徽省" value="anhui"></el-option>
+                                        <el-option label="浙江省" value="zhejiang"></el-option>
+                                    </el-select>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 城市
+                                    </label>
+                                    <el-select v-model="form.city" placeholder="选择城市" style="width: 100%;" filterable>
+                                        <el-option label="南京市" value="nanjing"></el-option>
+                                        <el-option label="苏州市" value="suzhou"></el-option>
+                                        <el-option label="青岛市" value="qingdao"></el-option>
+                                        <el-option label="郑州市" value="zhengzhou"></el-option>
+                                    </el-select>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 区县
+                                    </label>
+                                    <el-select v-model="form.district" placeholder="选择区县" style="width: 100%;" filterable>
+                                        <el-option label="江宁区" value="jiangning"></el-option>
+                                        <el-option label="姑苏区" value="gusu"></el-option>
+                                        <el-option label="崂山区" value="laoshan"></el-option>
+                                    </el-select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item full-width">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 详细地址
+                                    </label>
+                                    <el-input v-model="form.address" type="textarea" :rows="2" placeholder="请输入详细地址，如：XX 村 XX 地块"></el-input>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">GPS 定位</label>
+                                    <div style="display: flex; gap: 12px;">
+                                        <el-input v-model="form.gps.lat" placeholder="纬度" style="flex: 1;"></el-input>
+                                        <el-input v-model="form.gps.lng" placeholder="经度" style="flex: 1;"></el-input>
+                                        <el-button type="primary" @click="getGPS">📍 获取定位</el-button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">🌿 生境描述</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-item full-width">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 生境描述
+                                    </label>
+                                    <el-input v-model="form.habitat" type="textarea" :rows="3" placeholder="请描述样品采集环境，如：玉米根际、酸性红壤、森林腐殖层等"></el-input>
+                                    <div style="font-size: 12px; color: #909399; margin-top: 4px;">提示：详细描述有助于后续分析环境偏好</div>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">pH 值</label>
+                                    <el-input-number v-model="form.ph" :min="0" :max="14" :precision="1" :step="0.1" style="width: 100%;" placeholder="选填"></el-input-number>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">含水量 (%)</label>
+                                    <el-input-number v-model="form.moisture" :min="0" :max="100" :precision="1" :step="0.1" style="width: 100%;" placeholder="选填"></el-input-number>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">植被类型</label>
+                                    <el-input v-model="form.vegetation" placeholder="如：玉米、小麦、松树等"></el-input>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" @click="handleReset">重置</button>
+                            <button type="button" class="btn-secondary" @click="handleSaveDraft">保存草稿</button>
+                            <button type="submit" class="btn-primary">
+                                <span>✓</span> 保存样品
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Copyright © 2026 Arboray Co., Ltd. All rights reserved.</p>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted } = Vue;
+        const { ElMessage } = ElementPlus;
+
+        const app = createApp({
+            setup() {
+                const sampleCode = ref('SAMP-2026-0328-02');
+                
+                const form = ref({
+                    sampleType: '',
+                    collectDate: new Date().toISOString().split('T')[0],
+                    collector: '张林',
+                    province: '',
+                    city: '',
+                    district: '',
+                    address: '',
+                    gps: {
+                        lat: '',
+                        lng: ''
+                    },
+                    habitat: '',
+                    ph: undefined,
+                    moisture: undefined,
+                    vegetation: ''
+                });
+
+                const getGPS = () => {
+                    ElMessage.info('模拟获取 GPS 定位...');
+                    setTimeout(() => {
+                        form.value.gps.lat = '32.0584';
+                        form.value.gps.lng = '118.7965';
+                        ElMessage.success('GPS 定位获取成功');
+                    }, 1000);
+                };
+
+                const handleReset = () => {
+                    form.value = {
+                        sampleType: '',
+                        collectDate: new Date().toISOString().split('T')[0],
+                        collector: '张林',
+                        province: '',
+                        city: '',
+                        district: '',
+                        address: '',
+                        gps: { lat: '', lng: '' },
+                        habitat: '',
+                        ph: undefined,
+                        moisture: undefined,
+                        vegetation: ''
+                    };
+                    ElMessage.success('表单已重置');
+                };
+
+                const handleSaveDraft = () => {
+                    ElMessage.success('草稿已保存');
+                };
+
+                const handleSubmit = () => {
+                    if (!form.value.sampleType) {
+                        ElMessage.warning('请选择样品类型');
+                        return;
+                    }
+                    if (!form.value.address) {
+                        ElMessage.warning('请输入详细地址');
+                        return;
+                    }
+                    if (!form.value.habitat) {
+                        ElMessage.warning('请输入生境描述');
+                        return;
+                    }
+
+                    ElMessage.success('样品保存成功！样品编号：' + sampleCode.value);
+                    setTimeout(() => {
+                        window.location.href = 'sample_list.html';
+                    }, 1500);
+                };
+
+                return {
+                    sampleCode,
+                    form,
+                    getGPS,
+                    handleReset,
+                    handleSaveDraft,
+                    handleSubmit
+                };
+            }
+        });
+
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>

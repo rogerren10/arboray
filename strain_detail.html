@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>菌株详情 - 农业微生物研发与菌种库管理平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue@2.3.1/dist/index.iife.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; background-color: #f5f7fa; color: #333; }
+        #app { display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .top-nav { background-color: #1a1a2e; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+        .logo { font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .notification-center { position: relative; cursor: pointer; padding: 8px; border-radius: 6px; transition: background-color 0.3s; }
+        .notification-center:hover { background-color: rgba(255,255,255,0.1); }
+        .nav-user { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px; border-radius: 6px; transition: background-color 0.3s; }
+        .nav-user:hover { background-color: rgba(255,255,255,0.1); }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 500; }
+        
+        .main-container { flex: 1; display: flex; margin-top: 60px; }
+        .side-nav { background-color: #ffffff; box-shadow: 2px 0 8px rgba(0,0,0,0.08); width: 220px; position: fixed; top: 60px; left: 0; bottom: 0; padding: 20px 0; overflow-y: auto; }
+        .nav-item { padding: 14px 24px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #606266; position: relative; text-decoration: none; }
+        .nav-item:hover { background-color: #ecf5ff; color: #409eff; }
+        .nav-item.active { background-color: #e6f7ff; color: #409eff; font-weight: 500; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background-color: #409eff; }
+        .nav-item .nav-icon { font-size: 18px; width: 24px; display: flex; justify-content: center; }
+        .sub-nav { background-color: #f8f9fb; display: none; }
+        .sub-nav.show { display: block; }
+        .sub-nav-item { padding: 12px 24px 12px 60px; cursor: pointer; font-size: 13px; color: #909399; transition: all 0.3s; text-decoration: none; display: block; }
+        .sub-nav-item:hover { color: #409eff; background-color: #ecf5ff; }
+        .sub-nav-item.active { color: #409eff; font-weight: 500; background-color: #e6f7ff; }
+        
+        .main-content { flex: 1; margin-left: 220px; padding: 24px; padding-bottom: 60px; min-height: 0; }
+        
+        .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 12px; color: #909399; }
+        .breadcrumb a { color: #409eff; text-decoration: none; }
+        .breadcrumb span { color: #303133; }
+        
+        .strain-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 24px; border-radius: 8px; margin-bottom: 20px; }
+        .strain-header-content { display: flex; justify-content: space-between; align-items: flex-start; }
+        .strain-info h1 { font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+        .strain-meta { display: flex; gap: 16px; flex-wrap: wrap; }
+        .meta-item { display: flex; align-items: center; gap: 6px; font-size: 14px; opacity: 0.95; }
+        
+        .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 500; }
+        .status-badge.formal { background: rgba(103, 194, 58, 0.3); color: #fff; border: 1px solid rgba(103, 194, 58, 0.5); }
+        .status-badge.temporary { background: rgba(255, 215, 0, 0.3); color: #fff; border: 1px solid rgba(255, 215, 0, 0.5); }
+        .status-badge.inactivated { background: rgba(148, 163, 184, 0.3); color: #fff; border: 1px solid rgba(148, 163, 184, 0.5); }
+        
+        .inactivated-tag { display: inline-block; padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; background: #f5f7fa; color: #909399; border: 1px solid #e2e8f0; }
+        
+        .card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); padding: 20px; margin-bottom: 20px; }
+        .section-title { font-size: 16px; font-weight: 600; color: #303133; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #ebeef5; }
+        
+        .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .info-item { display: flex; flex-direction: column; gap: 4px; }
+        .info-label { font-size: 12px; color: #909399; }
+        .info-value { font-size: 14px; color: #303133; font-weight: 500; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .subsection { margin-bottom: 24px; }
+        .subsection-title { font-size: 14px; font-weight: 600; color: #409eff; margin-bottom: 12px; padding-left: 12px; border-left: 3px solid #409eff; }
+        
+        .timeline { position: relative; padding: 20px 0; }
+        .timeline-item { display: flex; gap: 16px; margin-bottom: 20px; position: relative; }
+        .timeline-item::before { content: ''; position: absolute; left: 20px; top: 40px; bottom: -30px; width: 2px; background: #dcdfe6; }
+        .timeline-item:last-child::before { display: none; }
+        .timeline-dot { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; z-index: 1; }
+        .timeline-dot.blue { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .timeline-dot.green { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; }
+        .timeline-dot.orange { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .timeline-content { flex: 1; background: #f8f9fb; padding: 16px; border-radius: 8px; }
+        .timeline-title { font-size: 14px; font-weight: 600; color: #303133; margin-bottom: 8px; }
+        .timeline-date { font-size: 12px; color: #909399; margin-bottom: 8px; }
+        .timeline-data { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .data-item { font-size: 13px; color: #606266; }
+        .data-item strong { color: #409eff; }
+        
+        .lineage-tree { position: relative; padding: 20px 0; }
+        .tree-node { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; position: relative; }
+        .tree-node::before { content: ''; position: absolute; left: 30px; top: 50px; bottom: -30px; width: 2px; background: #dcdfe6; }
+        .tree-node:last-child::before { display: none; }
+        .node-icon { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; z-index: 1; }
+        .node-icon.sample { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .node-icon.isolation { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .node-icon.strain { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .node-content { flex: 1; background: #f8f9fb; padding: 16px; border-radius: 8px; border-left: 4px solid; }
+        .node-content.sample { border-left-color: #f5576c; }
+        .node-content.isolation { border-left-color: #00f2fe; }
+        .node-content.strain { border-left-color: #38f9d7; }
+        .node-title { font-size: 15px; font-weight: 600; color: #303133; margin-bottom: 8px; }
+        .node-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .meta-item { font-size: 13px; color: #606266; }
+        .meta-item strong { color: #303133; margin-right: 4px; }
+        
+        .history-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .history-table th { background: #fafafa; padding: 12px 16px; text-align: left; font-size: 13px; color: #606266; font-weight: 600; border-bottom: 1px solid #ebeef5; }
+        .history-table td { padding: 12px 16px; font-size: 13px; color: #303133; border-bottom: 1px solid #ebeef5; }
+        .history-table tr:hover { background: #f5f7fa; }
+        .valid-tag { color: #67c23a; font-weight: 600; font-size: 12px; }
+        
+        .tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; }
+        .tab-btn { padding: 12px 24px; border: none; background: none; cursor: pointer; font-size: 14px; color: #606266; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+        .tab-btn:hover { color: #409eff; }
+        .tab-btn.active { color: #409eff; border-bottom-color: #409eff; font-weight: 600; }
+        
+        .identification-result { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .strain-code { font-size: 16px; opacity: 0.9; }
+        .status-badge { display: inline-block; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.2); }
+        .status-badge.identified { background: rgba(103, 194, 58, 0.3); }
+        .status-badge.pending { background: rgba(255, 193, 7, 0.3); }
+        .result-content { display: flex; gap: 20px; align-items: center; }
+        .result-icon { font-size: 48px; }
+        .result-text h2 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+        .result-meta { display: flex; gap: 16px; font-size: 13px; opacity: 0.9; }
+        .result-meta-item { display: flex; align-items: center; gap: 6px; }
+        
+        .form-section { margin-bottom: 20px; }
+        .form-row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+        .form-item { flex: 1; min-width: 200px; }
+        .form-item.full-width { flex: 0 0 100%; }
+        .form-label { display: block; font-size: 13px; color: #606266; margin-bottom: 8px; }
+        .form-label .required { color: #f56c6c; margin-right: 4px; }
+        
+        .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin-top: 12px; }
+        .photo-item { position: relative; border-radius: 6px; overflow: hidden; border: 1px solid #e2e8f0; aspect-ratio: 4/3; background: #f8f9fb; display: flex; align-items: center; justify-content: center; }
+        .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+        .photo-item .remove-btn { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: rgba(0,0,0,0.6); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+        .upload-placeholder { border: 2px dashed #dcdfe6; border-radius: 6px; padding: 16px; text-align: center; color: #909399; cursor: pointer; transition: all 0.3s; }
+        .upload-placeholder:hover { border-color: #409eff; color: #409eff; background: #ecf5ff; }
+        
+        .blast-result { background: #f8f9fb; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-top: 12px; }
+        .blast-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .stat-card { background: white; padding: 12px; border-radius: 6px; text-align: center; border: 1px solid #e2e8f0; }
+        .stat-value { font-size: 18px; font-weight: 600; color: #409eff; margin-bottom: 4px; }
+        .stat-label { font-size: 11px; color: #909399; }
+        
+        .action-bar { display: flex; gap: 12px; justify-content: flex-end; padding-top: 16px; border-top: 1px solid #ebeef5; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .btn-secondary { background: #f5f7fa; color: #606266; border: 1px solid #dcdfe6; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .btn-secondary:hover { background: #e4e7ed; }
+        
+        .footer { background-color: #f5f7fa; color: #909399; text-align: center; padding: 16px; font-size: 13px; border-top: 1px solid #ebeef5; position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="top-nav">
+            <div class="logo">
+                <div class="logo-icon">🦠</div>
+                <span>农业微生物研发与菌种库管理平台</span>
+            </div>
+            <div class="nav-right">
+                <div class="notification-center">
+                    <el-badge :value="3" :max="99">
+                        <span style="font-size: 20px;">🔔</span>
+                    </el-badge>
+                </div>
+                <div class="nav-user">
+                    <span style="color: #fff; font-size: 14px;">张林</span>
+                    <div class="user-avatar">张</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="side-nav">
+                <a href="index.html" class="nav-item">
+                    <span class="nav-icon">🏠</span>
+                    <span>工作台</span>
+                </a>
+                <a href="sample_list.html" class="nav-item">
+                    <span class="nav-icon">🌱</span>
+                    <span>样品与分离</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="sample_list.html" class="sub-nav-item">样品管理</a>
+                    <a href="isolation_list.html" class="sub-nav-item">分离记录</a>
+                    <a href="secondary_screening.html" class="sub-nav-item">复筛实验</a>
+                </div>
+                <a href="evaluation_batch.html" class="nav-item">
+                    <span class="nav-icon">🔬</span>
+                    <span>功能评价</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="identification.html" class="sub-nav-item">菌种鉴定</a>
+                    <a href="evaluation_batch.html" class="sub-nav-item">功能测试</a>
+                </div>
+                <a href="archive_audit.html" class="nav-item active">
+                    <span class="nav-icon">📦</span>
+                    <span>菌种保藏</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="archive_audit.html" class="sub-nav-item">入库管理</a>
+                    <a href="inventory_management.html" class="sub-nav-item active">库存管理</a>
+                </div>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span>数据分析</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📚</span>
+                    <span>知识库</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    <span>系统设置</span>
+                </a>
+            </div>
+
+            <div class="main-content">
+                <div class="breadcrumb">
+                    <a href="index.html">首页</a>
+                    <span>/</span>
+                    <a href="inventory_view.html">库存总览</a>
+                    <span>/</span>
+                    <span>菌株详情</span>
+                </div>
+                
+                <div class="strain-header">
+                    <div class="strain-header-content">
+                        <div class="strain-info">
+                            <h1>AGRI-ST-2026-001</h1>
+                            <div class="strain-meta">
+                                <div class="meta-item">
+                                    <span>📦</span>
+                                    <span>枯草芽孢杆菌 (Bacillus subtilis)</span>
+                                </div>
+                                <div class="meta-item">
+                                    <span class="status-badge" :class="{formal: strainStatus === 'formal', temporary: strainStatus === 'temporary', inactivated: strainStatus === 'inactivated'}">
+                                        {{ strainStatus === 'formal' ? '✓ 正式库' : (strainStatus === 'temporary' ? '⏳ 临时库' : '⚠️ 已钝化') }}
+                                    </span>
+                                </div>
+                                <div class="meta-item">
+                                    <span>🧊</span>
+                                    <span>1 号冰箱 - 上层 -1-1</span>
+                                </div>
+                                <div class="meta-item">
+                                    <span>📅</span>
+                                    <span>入库：2026-03-20</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 12px;">
+                            <el-button type="success" size="small">📥 导出档案</el-button>
+                            <el-button type="primary" size="small">📝 申请出库</el-button>
+                            <el-button type="danger" size="small" @click="showInactivateDialog">⚠️ 钝化</el-button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="section-title">📋 基本信息</h3>
+                    <div class="info-grid" style="grid-template-columns: repeat(4, 1fr);">
+                        <div class="info-item">
+                            <span class="info-label">菌株分类</span>
+                            <span class="info-value">细菌</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">菌种编号</span>
+                            <span class="info-value">AGRI-ST-2026-001</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">菌种名称</span>
+                            <span class="info-value">枯草芽孢杆菌</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">拉丁学名</span>
+                            <span class="info-value">Bacillus subtilis</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">分离源（作物名）</span>
+                            <span class="info-value">玉米</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">分离部位</span>
+                            <span class="info-value">根际土</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">采集地点</span>
+                            <span class="info-value">江苏省南京市江宁区</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">采集地点（具体地址）</span>
+                            <span class="info-value">秣陵街道某农田</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">采集日期</span>
+                            <span class="info-value">2026-03-28</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">采集人</span>
+                            <span class="info-value">张林</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">主要功能</span>
+                            <span class="info-value">生防菌</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">功能验证方法</span>
+                            <span class="info-value">平板抑菌圈法</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">培养基名称</span>
+                            <span class="info-value">NA 培养基</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">培养基配方来源</span>
+                            <span class="info-value">《伯杰氏细菌鉴定手册》</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">培养温度（℃）</span>
+                            <span class="info-value">30℃</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">培养 pH</span>
+                            <span class="info-value">7.0-7.2</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">培养时间</span>
+                            <span class="info-value">3 天</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">保藏方法</span>
+                            <span class="info-value">-80℃ 甘油管</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">保藏温度</span>
+                            <span class="info-value">-80℃</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">预计保藏期限</span>
+                            <span class="info-value">5 年</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">生物安全等级</span>
+                            <span class="info-value">1 级</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">检测状态</span>
+                            <span class="info-value" style="color: #67c23a;">✓ 已检测</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">保藏编号</span>
+                            <span class="info-value">管号 A001</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">存放位置</span>
+                            <span class="info-value">1 号冰箱 -上层 -1-1</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">入库时间</span>
+                            <span class="info-value">2026-03-20</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">数据录入人</span>
+                            <span class="info-value">张林</span>
+                        </div>
+                        <div class="info-item" style="grid-column: span 4;">
+                            <span class="info-label">备注（特性说明）</span>
+                            <span class="info-value" style="white-space: pre-wrap; line-height: 1.6;">该菌株具有广谱抗菌活性，对小麦全蚀病、玉米大斑病等多种植物病原菌有显著抑制作用。耐旱性强，适合在干旱地区应用。</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 标签页导航 -->
+                <div class="card" style="padding: 0;">
+                    <div class="tabs">
+                        <button class="tab-btn" :class="{active: activeMainTab === 'lineage'}" @click="activeMainTab = 'lineage'">
+                            🌳 谱系与时间轴
+                        </button>
+                        <button class="tab-btn" :class="{active: activeMainTab === 'evaluation'}" @click="activeMainTab = 'evaluation'">
+                            📊 评价历史
+                        </button>
+                        <button class="tab-btn" :class="{active: activeMainTab === 'identification'}" @click="activeMainTab = 'identification'">
+                            🔬 鉴定信息
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 标签页 1：谱系与时间轴 -->
+                <div class="tab-content" :class="{active: activeMainTab === 'lineage'}">
+                    <div class="card">
+                        <h3 class="section-title">🌳 谱系追踪</h3>
+                        <div style="font-size: 13px; color: #909399; margin-bottom: 16px;">
+                            展示从"土"到"菌"的全过程，点击节点可展开详细信息
+                        </div>
+                        
+                        <div class="lineage-tree">
+                            <div class="tree-node">
+                                <div class="node-icon sample">🌱</div>
+                                <div class="node-content sample">
+                                    <div class="node-title">🌱 样品：SAMP-2026-0328-01</div>
+                                    <div class="node-meta">
+                                        <div class="meta-item"><strong>类型：</strong>根际土</div>
+                                        <div class="meta-item"><strong>采集地：</strong>江苏省南京市江宁区</div>
+                                        <div class="meta-item"><strong>生境：</strong>玉米根际，酸性红壤</div>
+                                        <div class="meta-item"><strong>pH 值：</strong>6.2</div>
+                                        <div class="meta-item"><strong>采集日期：</strong>2026-03-28</div>
+                                        <div class="meta-item"><strong>采集人：</strong>张林</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tree-node">
+                                <div class="node-icon isolation">🔬</div>
+                                <div class="node-content isolation">
+                                    <div class="node-title">🔬 分离批次：SEP-260328-001</div>
+                                    <div class="node-meta">
+                                        <div class="meta-item"><strong>分离方法：</strong>稀释涂布法</div>
+                                        <div class="meta-item"><strong>培养基：</strong>NA</div>
+                                        <div class="meta-item"><strong>培养条件：</strong>30℃, 3 天</div>
+                                        <div class="meta-item"><strong>分离日期：</strong>2026-03-28</div>
+                                        <div class="meta-item"><strong>操作人：</strong>张林</div>
+                                        <div class="meta-item"><strong>备注：</strong>初次分离</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tree-node">
+                                <div class="node-icon strain">🦠</div>
+                                <div class="node-content strain">
+                                    <div class="node-title">🦠 菌株：AGRI-ST-2026-001 (TMP-260328-001)</div>
+                                    <div class="node-meta">
+                                        <div class="meta-item"><strong>临时编号：</strong>TMP-260328-001</div>
+                                        <div class="meta-item"><strong>正式编号：</strong>AGRI-ST-2026-001</div>
+                                        <div class="meta-item"><strong>状态：</strong>已入库</div>
+                                        <div class="meta-item"><strong>入库日期：</strong>2026-03-20</div>
+                                        <div class="meta-item"><strong>库位：</strong>1 号冰箱 - 上层 -1-1</div>
+                                        <div class="meta-item"><strong>保藏编号：</strong>管号 A001</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="section-title">📅 数据时间轴</h3>
+                        <div style="font-size: 13px; color: #909399; margin-bottom: 16px;">
+                            按时间顺序展示菌株的关键事件和评价数据
+                        </div>
+                        
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <div class="timeline-dot blue">🌱</div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">样品采集</div>
+                                    <div class="timeline-date">2026-03-28 09:30</div>
+                                    <div>在江苏省南京市江宁区采集玉米根际土样品</div>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-dot blue">🔬</div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">分离培养</div>
+                                    <div class="timeline-date">2026-03-28 14:00</div>
+                                    <div>使用稀释涂布法进行分离，NA 培养基，30℃培养</div>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-dot green">📊</div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">第一次功能评价</div>
+                                    <div class="timeline-date">2026-03-31 10:00</div>
+                                    <div class="timeline-data">
+                                        <div class="data-item"><strong>抑菌圈：</strong>20.5 mm</div>
+                                        <div class="data-item"><strong>抑菌率：</strong>68.3%</div>
+                                        <div class="data-item"><strong>指示菌：</strong>小麦全蚀病</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-dot green">📊</div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">复筛评价（第二次）</div>
+                                    <div class="timeline-date">2026-04-05 15:30</div>
+                                    <div class="timeline-data">
+                                        <div class="data-item"><strong>抑菌圈：</strong>22.0 mm</div>
+                                        <div class="data-item"><strong>抑菌率：</strong>73.3%</div>
+                                        <div class="data-item"><strong>指示菌：</strong>小麦全蚀病</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="timeline-item">
+                                <div class="timeline-dot orange">📦</div>
+                                <div class="timeline-content">
+                                    <div class="timeline-title">入库审核</div>
+                                    <div class="timeline-date">2026-03-20 11:00</div>
+                                    <div>审核通过，分配库位：1 号冰箱 - 上层 -1-1，生成正式编号 AGRI-ST-2026-001</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 标签页 2：评价历史 -->
+                <div class="tab-content" :class="{active: activeMainTab === 'evaluation'}">
+                    <div class="card">
+                        <h3 class="section-title">📜 评价历史列表</h3>
+                        <div style="font-size: 13px; color: #909399; margin-bottom: 12px;">
+                            系统保留所有历史评价记录，支持"一对多"评价，最新数据自动标记为"有效"
+                        </div>
+                        
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>评价日期</th>
+                                    <th>测试类型</th>
+                                    <th>指示菌</th>
+                                    <th>抑菌圈 (mm)</th>
+                                    <th>抑菌率 (%)</th>
+                                    <th>测试人</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>2026-03-31</td>
+                                    <td>抑菌实验</td>
+                                    <td>小麦全蚀病</td>
+                                    <td>20.5</td>
+                                    <td>68.3</td>
+                                    <td>张林</td>
+                                    <td><span style="color: #909399;">历史</span></td>
+                                    <td><a href="#" style="color: #409eff;">查看详情</a></td>
+                                </tr>
+                                <tr style="background: #f6ffed;">
+                                    <td>2026-04-05</td>
+                                    <td>抑菌实验</td>
+                                    <td>小麦全蚀病</td>
+                                    <td style="color: #67c23a; font-weight: 600;">22.0</td>
+                                    <td style="color: #67c23a; font-weight: 600;">73.3</td>
+                                    <td>张林</td>
+                                    <td><span class="valid-tag">✓ 有效</span></td>
+                                    <td><a href="#" style="color: #409eff;">查看详情</a></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 标签页 3：鉴定信息 -->
+                <div class="tab-content" :class="{active: activeMainTab === 'identification'}">
+                    <div style="font-size: 13px; color: #909399; margin-bottom: 16px;">
+                        形态学鉴定与分子生物学鉴定结果
+                    </div>
+
+                    <div class="identification-result" :class="{identified: isIdentified, pending: !isIdentified}">
+                        <div class="result-header">
+                            <span class="strain-code">{{ strainId }}</span>
+                            <span class="status-badge" :class="{identified: isIdentified, pending: !isIdentified}">
+                                {{ isIdentified ? '✓ 已鉴定' : '⏳ 待鉴定' }}
+                            </span>
+                        </div>
+                        <div class="result-content">
+                            <div class="result-icon">🦠</div>
+                            <div class="result-text">
+                                <h2 v-if="isIdentified">{{ identificationData.genus }} {{ identificationData.species }}</h2>
+                                <h2 v-else>待鉴定</h2>
+                                <div class="result-meta">
+                                    <div class="result-meta-item" v-if="isIdentified">
+                                        <span>📊</span>
+                                        <span>相似度：{{ identificationData.similarity }}%</span>
+                                    </div>
+                                    <div class="result-meta-item" v-if="isIdentified">
+                                        <span>📝</span>
+                                        <span>登录号：{{ identificationData.accessionNo }}</span>
+                                    </div>
+                                    <div class="result-meta-item" v-if="isIdentified">
+                                        <span>📅</span>
+                                        <span>鉴定日期：{{ identificationData.identifyDate }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tabs">
+                        <button class="tab-btn" :class="{active: activeTab === 'morphology'}" @click="activeTab = 'morphology'">
+                            🔬 形态学鉴定
+                        </button>
+                        <button class="tab-btn" :class="{active: activeTab === 'molecular'}" @click="activeTab = 'molecular'">
+                            🧬 分子生物学鉴定
+                        </button>
+                    </div>
+
+                    <div v-if="activeTab === 'morphology'">
+                        <div class="form-section">
+                            <h3 class="section-title">📐 菌落形态特征</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">菌落形状</label>
+                                    <div class="info-value">{{ morphology.colonyShape || '未填写' }}</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">菌落颜色</label>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <div class="color-preview" :style="{background: morphology.colonyColor, width: '30px', height: '30px', borderRadius: '4px', border: '1px solid #dcdfe6'}"></div>
+                                        <span class="info-value">{{ morphology.colonyColor || '未填写' }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">菌落大小 (mm)</label>
+                                    <div class="info-value">{{ morphology.colonySize || '未填写' }}</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">边缘特征</label>
+                                    <div class="info-value">{{ morphology.edgeType || '未填写' }}</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">表面特征</label>
+                                    <div class="info-value">{{ morphology.surfaceType || '未填写' }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">🔬 显微特征</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">革兰氏染色</label>
+                                    <div class="info-value">
+                                        <span v-if="morphology.gramStain === 'positive'">阳性 (G⁺)</span>
+                                        <span v-else-if="morphology.gramStain === 'negative'">阴性 (G⁻)</span>
+                                        <span v-else>未填写</span>
+                                    </div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">菌体形态</label>
+                                    <div class="info-value">{{ morphology.cellShape || '未填写' }}</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">芽孢/孢子</label>
+                                    <div class="info-value">{{ morphology.sporeType || '未填写' }}</div>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item full-width">
+                                    <label class="form-label">镜检照片</label>
+                                    <div class="photo-grid">
+                                        <div v-for="(photo, index) in morphology.photos" :key="index" class="photo-item">
+                                            <img :src="photo.url" :alt="photo.caption">
+                                        </div>
+                                        <div v-if="!morphology.photos || morphology.photos.length === 0" style="color: #909399; font-size: 13px; padding: 20px; text-align: center;">暂无照片</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="activeTab === 'molecular'">
+                        <div class="form-section">
+                            <h3 class="section-title">🧬 测序信息</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">测序引物</label>
+                                    <div class="info-value">{{ molecular.primers || '未填写' }}</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">测序公司</label>
+                                    <div class="info-value">{{ molecular.sequencingCompany || '未填写' }}</div>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item full-width">
+                                    <label class="form-label">测序序列</label>
+                                    <div style="background: #f8f9fb; padding: 12px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 13px; letter-spacing: 1px; line-height: 1.6; border: 1px solid #e2e8f0;">
+                                        {{ molecular.sequence || '未填写' }}
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: #909399;">
+                                        <span>序列长度：{{ sequenceLength }} bp</span>
+                                        <span>GC 含量：{{ gcContent }}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="blastResult" class="blast-result">
+                            <div class="blast-stats">
+                                <div class="stat-card">
+                                    <div class="stat-value">{{ blastResult.genus }}</div>
+                                    <div class="stat-label">属名</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value">{{ blastResult.species }}</div>
+                                    <div class="stat-label">种名</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value" style="color: #67c23a;">{{ blastResult.similarity }}%</div>
+                                    <div class="stat-label">相似度</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value">{{ blastResult.accessionNo }}</div>
+                                    <div class="stat-label">登录号</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section" style="margin-top: 20px;">
+                            <h3 class="section-title">📝 鉴定结果</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">属名</label>
+                                    <div class="info-value">{{ identificationData.genus || '未填写' }}</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">种名</label>
+                                    <div class="info-value">{{ identificationData.species || '未填写' }}</div>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">相似度 (%)</label>
+                                    <div class="info-value">{{ identificationData.similarity || '未填写' }}%</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">NCBI 登录号</label>
+                                    <div class="info-value">{{ identificationData.accessionNo || '未填写' }}</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">鉴定日期</label>
+                                    <div class="info-value">{{ identificationData.identifyDate || '未填写' }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Copyright © 2026 Arboray Co., Ltd. All rights reserved.</p>
+        </div>
+
+        <el-dialog v-model="inactivateDialogVisible" title="⚠️ 确认钝化菌株" width="500px" :close-on-click-modal="false">
+            <div style="padding: 12px 0;">
+                <p style="margin-bottom: 16px; font-size: 14px; color: #303133; line-height: 1.6;">
+                    您即将对菌株 <strong style="color: #409eff;">{{ strainId }}</strong>（{{ strainName }}）进行钝化处理。<br>
+                    <span style="color: #f56c6c; font-weight: 600;">此操作不可逆</span>，菌株将被标记为"已钝化"并无法用于后续实验。
+                </p>
+                <el-form>
+                    <el-form-item label="钝化原因" required>
+                        <el-input v-model="inactivateReason" type="textarea" :rows="4" placeholder="请输入钝化原因，例如：实验结束、菌种退化、污染等" style="width: 100%;"></el-input>
+                    </el-form-item>
+                </el-form>
+            </div>
+            <template #footer>
+                <span class="dialog-footer">
+                    <el-button @click="inactivateDialogVisible = false">取消</el-button>
+                    <el-button type="danger" @click="confirmInactivate">确认钝化</el-button>
+                </span>
+            </template>
+        </el-dialog>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, reactive, onMounted } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+
+        const app = createApp({
+            setup() {
+                const strainId = ref('');
+                const strainName = ref('');
+                const strainStatus = ref('formal');
+                const activeMainTab = ref('lineage'); // 主标签页：lineage, evaluation, identification
+                const activeTab = ref('morphology');
+                const isIdentified = ref(false);
+                
+                const inactivateDialogVisible = ref(false);
+                const inactivateReason = ref('');
+
+                const morphology = reactive({
+                    colonyShape: '',
+                    colonyColor: '#FFFFFF',
+                    colonySize: '',
+                    edgeType: '',
+                    surfaceType: '',
+                    gramStain: '',
+                    cellShape: '',
+                    sporeType: '',
+                    photos: []
+                });
+
+                const molecular = reactive({
+                    primers: '',
+                    sequencingCompany: '',
+                    sequence: ''
+                });
+
+                const identificationData = reactive({
+                    genus: '',
+                    species: '',
+                    similarity: null,
+                    accessionNo: '',
+                    identifyDate: new Date().toISOString().split('T')[0]
+                });
+
+                const blastResult = ref(null);
+
+                // 从 URL 获取菌株编号
+                const getStrainIdFromURL = () => {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    return urlParams.get('id') || '';
+                };
+
+                // 加载菌株数据
+                const loadStrainData = () => {
+                    const id = getStrainIdFromURL();
+                    if (id) {
+                        strainId.value = id;
+                        // 这里应该从后端加载数据，现在使用模拟数据
+                        strainName.value = '枯草芽孢杆菌';
+                        ElMessage.success(`已加载菌株：${id}`);
+                        // 加载鉴定数据
+                        loadIdentificationData();
+                    } else {
+                        ElMessage.warning('未指定菌株编号');
+                    }
+                };
+
+                const sequenceLength = computed(() => {
+                    return molecular.sequence.replace(/[^ATCGatcg]/g, '').length;
+                });
+
+                const gcContent = computed(() => {
+                    const seq = molecular.sequence.toUpperCase();
+                    const gc = (seq.match(/[GC]/g) || []).length;
+                    const total = seq.replace(/[^ATCG]/g, '').length;
+                    return total > 0 ? ((gc / total) * 100).toFixed(2) : '0.00';
+                });
+
+                // 加载鉴定数据（模拟）
+                const loadIdentificationData = () => {
+                    setTimeout(() => {
+                        const hasIdentification = true;
+                        if (hasIdentification) {
+                            morphology.colonyShape = '圆形';
+                            morphology.colonyColor = '#F5DEB3';
+                            morphology.gramStain = '阳性';
+                            
+                            molecular.primers = '27F/1492R';
+                            molecular.sequence = 'AGAGTTTGATCCTGGCTCAG...';
+                            
+                            identificationData.genus = 'Bacillus';
+                            identificationData.species = 'subtilis';
+                            identificationData.similarity = 99.5;
+                            identificationData.accessionNo = 'MN123456';
+                            identificationData.identifyDate = '2026-03-25';
+                            
+                            isIdentified.value = true;
+                            ElMessage.success('鉴定数据已加载');
+                        }
+                    }, 500);
+                };
+
+                const uploadPhoto = () => {
+                    ElMessage.info('打开文件选择器...');
+                    setTimeout(() => {
+                        morphology.photos.push({
+                            url: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCI+PHJlY3QgZmlsbD0iI2UyZThmMCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzY0NzQ4YiI+5byA5YabPC90ZXh0Pjwvc3ZnPg==',
+                            caption: '显微镜照片'
+                        });
+                        ElMessage.success('照片上传成功');
+                    }, 1000);
+                };
+
+                const removePhoto = (index) => {
+                    morphology.photos.splice(index, 1);
+                    ElMessage.success('照片已删除');
+                };
+
+                const performBlast = () => {
+                    if (!molecular.sequence || sequenceLength.value < 100) {
+                        ElMessage.warning('请输入至少 100bp 的序列');
+                        return;
+                    }
+
+                    ElMessage.success('正在执行 BLAST 比对，请稍候...');
+                    
+                    setTimeout(() => {
+                        blastResult.value = {
+                            genus: 'Bacillus',
+                            species: 'subtilis',
+                            similarity: 99.5,
+                            accessionNo: 'MN123456'
+                        };
+                        
+                        identificationData.genus = blastResult.value.genus;
+                        identificationData.species = blastResult.value.species;
+                        identificationData.similarity = blastResult.value.similarity;
+                        identificationData.accessionNo = blastResult.value.accessionNo;
+                        
+                        ElMessage.success('BLAST 比对完成！');
+                    }, 2000);
+                };
+
+                const handleReset = () => {
+                    ElMessageBox.confirm('确定要重置表单吗？', '提示', {
+                        confirmButtonText: '确定',
+                        cancelButtonText: '取消',
+                        type: 'warning'
+                    }).then(() => {
+                        morphology.colonyShape = '';
+                        morphology.colonyColor = '#FFFFFF';
+                        morphology.gramStain = '';
+                        molecular.sequence = '';
+                        blastResult.value = null;
+                        ElMessage.success('表单已重置');
+                    });
+                };
+
+                const handleSaveDraft = () => {
+                    ElMessage.success('草稿已保存');
+                };
+
+                const handleSubmit = () => {
+                    if (!morphology.colonyShape || !morphology.gramStain) {
+                        ElMessage.warning('请填写形态学鉴定信息');
+                        return;
+                    }
+                    if (!molecular.primers || !molecular.sequence) {
+                        ElMessage.warning('请填写分子生物学鉴定信息');
+                        return;
+                    }
+                    if (!identificationData.genus || !identificationData.species) {
+                        ElMessage.warning('请填写鉴定结果');
+                        return;
+                    }
+
+                    isIdentified.value = true;
+                    ElMessage.success(`鉴定结果已保存！${identificationData.genus} ${identificationData.species} (${identificationData.similarity}%)`);
+                };
+
+                const showInactivateDialog = () => {
+                    if (strainStatus.value === 'inactivated') {
+                        ElMessage.warning('该菌株已钝化，无法重复操作');
+                        return;
+                    }
+                    inactivateReason.value = '';
+                    inactivateDialogVisible.value = true;
+                };
+
+                const confirmInactivate = () => {
+                    if (!inactivateReason.value.trim()) {
+                        ElMessage.warning('请填写钝化原因');
+                        return;
+                    }
+
+                    ElMessageBox.confirm(`您即将对菌株 ${strainId.value} (${strainName.value}) 进行钝化处理。此操作不可逆，菌株将被标记为"已钝化"并无法用于后续实验。`, '确认钝化', {
+                        confirmButtonText: '确认钝化',
+                        cancelButtonText: '取消',
+                        type: 'warning'
+                    }).then(() => {
+                        strainStatus.value = 'inactivated';
+                        inactivateDialogVisible.value = false;
+                        ElMessage.success(`菌株已钝化，原因：${inactivateReason.value}`);
+                        ElMessage.info('操作日志已记录');
+                    }).catch(() => {
+                    });
+                };
+
+                return {
+                    strainId,
+                    strainName,
+                    strainStatus,
+                    activeMainTab,  // 主标签页控制变量
+                    activeTab,
+                    isIdentified,
+                    morphology,
+                    molecular,
+                    identificationData,
+                    blastResult,
+                    sequenceLength,
+                    gcContent,
+                    uploadPhoto,
+                    removePhoto,
+                    performBlast,
+                    handleReset,
+                    handleSaveDraft,
+                    handleSubmit,
+                    inactivateDialogVisible,
+                    inactivateReason,
+                    showInactivateDialog,
+                    confirmInactivate,
+                    loadIdentificationData,
+                    loadStrainData
+                };
+            }
+        });
+
+        app.use(ElementPlus);
+        const vm = app.mount('#app');
+        // 页面加载时立即获取菌株 ID
+        setTimeout(() => {
+            if (vm && vm.loadStrainData) {
+                vm.loadStrainData();
+            }
+        }, 100);
+    </script>
+</body>
+</html>

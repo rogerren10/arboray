@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>入库审核台 - 农业微生物研发与菌种库管理平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue@2.3.1/dist/index.iife.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; background-color: #f5f7fa; color: #333; }
+        #app { display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .top-nav { background-color: #1a1a2e; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+        .logo { font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .notification-center { position: relative; cursor: pointer; padding: 8px; border-radius: 6px; transition: background-color 0.3s; }
+        .notification-center:hover { background-color: rgba(255,255,255,0.1); }
+        .nav-user { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px; border-radius: 6px; transition: background-color 0.3s; }
+        .nav-user:hover { background-color: rgba(255,255,255,0.1); }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 500; }
+        
+        .main-container { flex: 1; display: flex; margin-top: 60px; }
+        .side-nav { background-color: #ffffff; box-shadow: 2px 0 8px rgba(0,0,0,0.08); width: 220px; position: fixed; top: 60px; left: 0; bottom: 0; padding: 20px 0; overflow-y: auto; }
+        .nav-item { padding: 14px 24px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #606266; position: relative; text-decoration: none; }
+        .nav-item:hover { background-color: #ecf5ff; color: #409eff; }
+        .nav-item.active { background-color: #e6f7ff; color: #409eff; font-weight: 500; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background-color: #409eff; }
+        .nav-item .nav-icon { font-size: 18px; width: 24px; display: flex; justify-content: center; }
+        .sub-nav { background-color: #f8f9fb; display: none; }
+        .sub-nav.show { display: block; }
+        .sub-nav-item { padding: 12px 24px 12px 60px; cursor: pointer; font-size: 13px; color: #909399; transition: all 0.3s; text-decoration: none; display: block; }
+        .sub-nav-item:hover { color: #409eff; background-color: #ecf5ff; }
+        .sub-nav-item.active { color: #409eff; font-weight: 500; background-color: #e6f7ff; }
+        
+        .main-content { flex: 1; margin-left: 220px; padding: 24px; padding-bottom: 60px; min-height: 0; }
+        
+        .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 12px; color: #909399; }
+        .breadcrumb a { color: #409eff; text-decoration: none; }
+        .breadcrumb span { color: #303133; }
+        
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .page-title { font-size: 22px; font-weight: 600; color: #303133; }
+        .page-desc { font-size: 14px; color: #909399; margin-top: 4px; }
+        
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+        .stat-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        .stat-label { font-size: 13px; color: #909399; margin-bottom: 8px; }
+        .stat-value { font-size: 28px; font-weight: 600; color: #303133; }
+        .stat-value.blue { color: #409eff; }
+        .stat-value.green { color: #67c23a; }
+        .stat-value.orange { color: #e6a23c; }
+        
+        .filter-card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 20px; }
+        .filter-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+        .filter-item { flex: 1; min-width: 200px; }
+        .filter-label { display: block; font-size: 13px; color: #606266; margin-bottom: 6px; }
+        
+        .data-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
+        .table-header { padding: 16px 20px; border-bottom: 1px solid #ebeef5; display: flex; justify-content: space-between; align-items: center; }
+        .table-title { font-size: 16px; font-weight: 600; color: #303133; }
+        
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { background: #fafafa; padding: 12px 16px; text-align: left; font-size: 13px; color: #606266; font-weight: 600; border-bottom: 1px solid #ebeef5; }
+        .data-table td { padding: 12px 16px; font-size: 13px; color: #303133; border-bottom: 1px solid #ebeef5; }
+        .data-table tr:hover { background: #f5f7fa; }
+        
+        .btn-approve { background: #67c23a; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 8px; }
+        .btn-approve:hover { background: #85ce61; }
+        .btn-reject { background: #f56c6c; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 8px; }
+        .btn-reject:hover { background: #f78989; }
+        .btn-discard { background: #909399; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-discard:hover { background: #a6a9ad; }
+        
+        .footer { background-color: #f5f7fa; color: #909399; text-align: center; padding: 16px; font-size: 13px; border-top: 1px solid #ebeef5; position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="top-nav">
+            <div class="logo">
+                <div class="logo-icon">🦠</div>
+                <span>农业微生物研发与菌种库管理平台</span>
+            </div>
+            <div class="nav-right">
+                <div class="notification-center">
+                    <el-badge :value="3" :max="99">
+                        <span style="font-size: 20px;">🔔</span>
+                    </el-badge>
+                </div>
+                <div class="nav-user">
+                    <span style="color: #fff; font-size: 14px;">张林</span>
+                    <div class="user-avatar">张</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="side-nav">
+                <a href="index.html" class="nav-item">
+                    <span class="nav-icon">🏠</span>
+                    <span>工作台</span>
+                </a>
+                <a href="sample_list.html" class="nav-item">
+                    <span class="nav-icon">🌱</span>
+                    <span>样品与分离</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="sample_list.html" class="sub-nav-item">样品管理</a>
+                    <a href="isolation_list.html" class="sub-nav-item">分离记录</a>
+                    <a href="secondary_screening.html" class="sub-nav-item">复筛实验</a>
+                </div>
+                <a href="evaluation_batch.html" class="nav-item">
+                    <span class="nav-icon">🔬</span>
+                    <span>功能评价</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="identification.html" class="sub-nav-item">菌种鉴定</a>
+                    <a href="evaluation_batch.html" class="sub-nav-item">功能测试</a>
+                </div>
+                <a href="archive_audit.html" class="nav-item active">
+                    <span class="nav-icon">📦</span>
+                    <span>菌种保藏</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="archive_audit.html" class="sub-nav-item active">入库管理</a>
+                    <a href="inventory_management.html" class="sub-nav-item">库存管理</a>
+                </div>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span>数据分析</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📚</span>
+                    <span>知识库</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    <span>系统设置</span>
+                </a>
+            </div>
+
+            <div class="main-content">
+                <div class="breadcrumb">
+                    <a href="index.html">首页</a>
+                    <span>/</span>
+                    <a href="#">菌种保藏</a>
+                    <span>/</span>
+                    <span>入库审核</span>
+                </div>
+                
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">📋 入库审核台</h1>
+                        <p class="page-desc">审核临时菌株，执行入库操作</p>
+                    </div>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-label">待审核菌株</div>
+                        <div class="stat-value blue">23</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">本月已入库</div>
+                        <div class="stat-value green">45</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">审核通过率</div>
+                        <div class="stat-value orange">87.5%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">平均审核时长</div>
+                        <div class="stat-value">1.2 天</div>
+                    </div>
+                </div>
+
+                <div class="filter-card">
+                    <div class="filter-row">
+                        <div class="filter-item">
+                            <label class="filter-label">临时编号</label>
+                            <el-input placeholder="请输入临时编号" prefix-icon="Search"></el-input>
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label">功能类型</label>
+                            <el-select placeholder="请选择功能类型" style="width: 100%;">
+                                <el-option label="生防菌" value="biocontrol"></el-option>
+                                <el-option label="解磷菌" value="phosphate"></el-option>
+                                <el-option label="解钾菌" value="potassium"></el-option>
+                                <el-option label="固氮菌" value="nitrogen"></el-option>
+                            </el-select>
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label">抑菌圈直径 ≥</label>
+                            <el-input-number :min="0" :max="100" placeholder="mm" style="width: 100%;"></el-input-number>
+                        </div>
+                        <div class="filter-item" style="flex: 0 0 auto;">
+                            <el-button type="primary">查询</el-button>
+                            <el-button>重置</el-button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-card">
+                    <div class="table-header">
+                        <h3 class="table-title">待入库菌株列表（共 23 株）</h3>
+                        <el-button type="primary" size="small">批量入库 (0)</el-button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox"></th>
+                                <th>临时编号</th>
+                                <th>样品来源</th>
+                                <th>功能类型</th>
+                                <th>抑菌圈 (mm)</th>
+                                <th>抑菌率 (%)</th>
+                                <th>解磷圈 (mm)</th>
+                                <th>评价日期</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>TMP-260324-002</td>
+                                <td>SAMP-2026-0324-02</td>
+                                <td>生防菌</td>
+                                <td style="color: #67c23a; font-weight: 600;">23.5</td>
+                                <td>78.3</td>
+                                <td>-</td>
+                                <td>2026-03-27</td>
+                                <td><span style="color: #409eff;">待审核</span></td>
+                                <td>
+                                    <button class="btn-approve" @click="handleApprove('TMP-260324-002')">✓ 通过</button>
+                                    <button class="btn-reject" @click="handleReject('TMP-260324-002')">↩ 驳回</button>
+                                    <button class="btn-discard" @click="handleDiscard('TMP-260324-002')">🗑 废弃</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>TMP-260323-007</td>
+                                <td>SAMP-2026-0323-03</td>
+                                <td>解磷菌</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td style="color: #67c23a; font-weight: 600;">18.2</td>
+                                <td>2026-03-26</td>
+                                <td><span style="color: #409eff;">待审核</span></td>
+                                <td>
+                                    <button class="btn-approve" @click="handleApprove('TMP-260323-007')">✓ 通过</button>
+                                    <button class="btn-reject" @click="handleReject('TMP-260323-007')">↩ 驳回</button>
+                                    <button class="btn-discard" @click="handleDiscard('TMP-260323-007')">🗑 废弃</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>TMP-260322-011</td>
+                                <td>SAMP-2026-0322-01</td>
+                                <td>生防菌</td>
+                                <td style="color: #67c23a; font-weight: 600;">21.0</td>
+                                <td>70.0</td>
+                                <td>15.5</td>
+                                <td>2026-03-25</td>
+                                <td><span style="color: #409eff;">待审核</span></td>
+                                <td>
+                                    <button class="btn-approve" @click="handleApprove('TMP-260322-011')">✓ 通过</button>
+                                    <button class="btn-reject" @click="handleReject('TMP-260322-011')">↩ 驳回</button>
+                                    <button class="btn-discard" @click="handleDiscard('TMP-260322-011')">🗑 废弃</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>TMP-260321-005</td>
+                                <td>SAMP-2026-0321-04</td>
+                                <td>固氮菌</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>2026-03-24</td>
+                                <td><span style="color: #409eff;">待审核</span></td>
+                                <td>
+                                    <button class="btn-approve" @click="handleApprove('TMP-260321-005')">✓ 通过</button>
+                                    <button class="btn-reject" @click="handleReject('TMP-260321-005')">↩ 驳回</button>
+                                    <button class="btn-discard" @click="handleDiscard('TMP-260321-005')">🗑 废弃</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><input type="checkbox"></td>
+                                <td>TMP-260320-009</td>
+                                <td>SAMP-2026-0320-02</td>
+                                <td>生防菌</td>
+                                <td style="color: #f56c6c; font-weight: 600;">12.0</td>
+                                <td>40.0</td>
+                                <td>-</td>
+                                <td>2026-03-23</td>
+                                <td><span style="color: #409eff;">待审核</span></td>
+                                <td>
+                                    <button class="btn-approve" @click="handleApprove('TMP-260320-009')">✓ 通过</button>
+                                    <button class="btn-reject" @click="handleReject('TMP-260320-009')">↩ 驳回</button>
+                                    <button class="btn-discard" @click="handleDiscard('TMP-260320-009')">🗑 废弃</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Copyright © 2026 Arboray Co., Ltd. All rights reserved.</p>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, h } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+
+        const app = createApp({
+            setup() {
+                // 自定义入库确认对话框 - 使用 h 函数渲染
+                const showApproveDialog = (strainCode) => {
+                    const freezerValue = ref('');
+                    const positionValue = ref('');
+                    const noteValue = ref('');
+
+                    const renderForm = () => {
+                        return h('div', { style: 'padding: 16px 0;' }, [
+                            h('p', { style: 'margin-bottom: 16px; color: #606266; font-size: 14px;' }, [
+                                '菌株：',
+                                h('strong', { style: 'color: #303133;' }, strainCode),
+                                ' 的入库信息'
+                            ]),
+                            h('div', { style: 'margin-bottom: 16px;' }, [
+                                h('label', { 
+                                    style: 'display: block; margin-bottom: 8px; color: #606266; font-size: 14px;' 
+                                }, '冰箱编号 '),
+                                h('select', {
+                                    class: 'el-select',
+                                    style: 'width: 100%; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;',
+                                    value: freezerValue.value,
+                                    onInput: (e) => { freezerValue.value = e.target.value; }
+                                }, [
+                                    h('option', { value: '' }, '请选择冰箱'),
+                                    h('option', { value: 'freezer_1' }, '1 号超低温冰箱 (-80℃)'),
+                                    h('option', { value: 'freezer_2' }, '2 号超低温冰箱 (-80℃)'),
+                                    h('option', { value: 'freezer_3' }, '3 号低温冰箱 (-20℃)'),
+                                    h('option', { value: 'freezer_4' }, '4 号液氮罐')
+                                ])
+                            ]),
+                            h('div', { style: 'margin-bottom: 16px;' }, [
+                                h('label', { 
+                                    style: 'display: block; margin-bottom: 8px; color: #606266; font-size: 14px;' 
+                                }, '库位描述 '),
+                                h('input', {
+                                    class: 'el-input',
+                                    type: 'text',
+                                    style: 'width: 100%; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px;',
+                                    value: positionValue.value,
+                                    placeholder: '如：上层 - 冻存盒 A-01 - 孔位 1-3',
+                                    onInput: (e) => { positionValue.value = e.target.value; }
+                                })
+                            ]),
+                            h('div', { style: 'margin-bottom: 0;' }, [
+                                h('label', { 
+                                    style: 'display: block; margin-bottom: 8px; color: #606266; font-size: 14px;' 
+                                }, '备注（可选）'),
+                                h('textarea', {
+                                    class: 'el-textarea',
+                                    style: 'width: 100%; padding: 8px; border: 1px solid #dcdfe6; border-radius: 4px; resize: vertical;',
+                                    value: noteValue.value,
+                                    placeholder: '其他说明信息',
+                                    rows: 2,
+                                    onInput: (e) => { noteValue.value = e.target.value; }
+                                })
+                            ])
+                        ]);
+                    };
+
+                    return new Promise((resolve, reject) => {
+                        ElMessageBox({
+                            title: '入库确认',
+                            message: renderForm(),
+                            showCancelButton: true,
+                            confirmButtonText: '确认入库',
+                            cancelButtonText: '取消',
+                            customClass: 'msgbox-approve',
+                            beforeClose: (action, instance, done) => {
+                                if (action === 'confirm') {
+                                    if (!freezerValue.value) {
+                                        ElMessage.warning('请选择冰箱编号');
+                                        return;
+                                    }
+                                    if (!positionValue.value.trim()) {
+                                        ElMessage.warning('请填写库位描述');
+                                        return;
+                                    }
+                                    resolve({
+                                        freezer: freezerValue.value,
+                                        position: positionValue.value,
+                                        note: noteValue.value
+                                    });
+                                    done();
+                                } else {
+                                    reject(action);
+                                    done();
+                                }
+                            }
+                        });
+                    });
+                };
+
+                const handleApprove = async (strainCode) => {
+                    try {
+                        const result = await showApproveDialog(strainCode);
+                        const formalNumber = `AGRI-ST-2026-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
+                        
+                        ElMessage.success(`${strainCode} 已入库，正式编号：${formalNumber}`);
+                        
+                        // 跳转到库存总览页面
+                        setTimeout(() => {
+                            window.location.href = 'inventory_view.html';
+                        }, 1500);
+                    } catch (action) {
+                        // 用户取消
+                    }
+                };
+
+                const handleReject = (strainCode) => {
+                    ElMessageBox.prompt('请输入驳回原因', '驳回菌株', {
+                        confirmButtonText: '确认驳回',
+                        cancelButtonText: '取消',
+                        inputPattern: /.+/,
+                        inputErrorMessage: '请输入驳回原因',
+                        inputPlaceholder: '如：数据不完整，需补充实验'
+                    }).then(({ value }) => {
+                        ElMessage.info(`${strainCode} 已驳回，返回筛选阶段`);
+                    });
+                };
+
+                const handleDiscard = (strainCode) => {
+                    ElMessageBox.confirm(`确定要废弃菌株 ${strainCode} 吗？此操作不可恢复！`, '废弃确认', {
+                        confirmButtonText: '确定废弃',
+                        cancelButtonText: '取消',
+                        type: 'warning'
+                    }).then(() => {
+                        ElMessage.success(`${strainCode} 已废弃`);
+                    });
+                };
+
+                return {
+                    handleApprove,
+                    handleReject,
+                    handleDiscard
+                };
+            }
+        });
+
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>

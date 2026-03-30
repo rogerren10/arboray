@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分离筛选操作 - 农业微生物研发与菌种库管理平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/element-plus@2.3.14/dist/index.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@element-plus/icons-vue@2.3.1/dist/index.iife.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif; background-color: #f5f7fa; color: #333; }
+        #app { display: flex; flex-direction: column; min-height: 100vh; }
+        
+        .top-nav { background-color: #1a1a2e; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+        .logo { font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .notification-center { position: relative; cursor: pointer; padding: 8px; border-radius: 6px; transition: background-color 0.3s; }
+        .notification-center:hover { background-color: rgba(255,255,255,0.1); }
+        .nav-user { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 12px; border-radius: 6px; transition: background-color 0.3s; }
+        .nav-user:hover { background-color: rgba(255,255,255,0.1); }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 500; }
+        
+        .main-container { flex: 1; display: flex; margin-top: 60px; }
+        .side-nav { background-color: #ffffff; box-shadow: 2px 0 8px rgba(0,0,0,0.08); width: 220px; position: fixed; top: 60px; left: 0; bottom: 0; padding: 20px 0; overflow-y: auto; }
+        .nav-item { padding: 14px 24px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #606266; position: relative; text-decoration: none; }
+        .nav-item:hover { background-color: #ecf5ff; color: #409eff; }
+        .nav-item.active { background-color: #e6f7ff; color: #409eff; font-weight: 500; }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background-color: #409eff; }
+        .nav-item .nav-icon { font-size: 18px; width: 24px; display: flex; justify-content: center; }
+        .sub-nav { background-color: #f8f9fb; display: none; }
+        .sub-nav.show { display: block; }
+        .sub-nav-item { padding: 12px 24px 12px 60px; cursor: pointer; font-size: 13px; color: #909399; transition: all 0.3s; text-decoration: none; display: block; }
+        .sub-nav-item:hover { color: #409eff; background-color: #ecf5ff; }
+        .sub-nav-item.active { color: #409eff; font-weight: 500; background-color: #e6f7ff; }
+        
+        .main-content { flex: 1; margin-left: 220px; padding: 24px; padding-bottom: 60px; min-height: 0; }
+        
+        .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 12px; color: #909399; }
+        .breadcrumb a { color: #409eff; text-decoration: none; }
+        .breadcrumb span { color: #303133; }
+        
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .page-title { font-size: 22px; font-weight: 600; color: #303133; }
+        .page-desc { font-size: 14px; color: #909399; margin-top: 4px; }
+        
+        .form-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); padding: 24px; }
+        .form-section { margin-bottom: 24px; }
+        .section-title { font-size: 16px; font-weight: 600; color: #303133; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #ebeef5; }
+        
+        .form-row { display: flex; gap: 20px; margin-bottom: 16px; flex-wrap: wrap; }
+        .form-item { flex: 1; min-width: 250px; }
+        .form-item.full-width { flex: 0 0 100%; }
+        .form-label { display: block; font-size: 13px; color: #606266; margin-bottom: 8px; }
+        .form-label .required { color: #f56c6c; margin-right: 4px; }
+        
+        .sample-info-card { background: #f8f9fb; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+        .sample-info-row { display: flex; gap: 20px; flex-wrap: wrap; }
+        .sample-info-item { font-size: 13px; color: #606266; }
+        .sample-info-item strong { color: #303133; margin-right: 4px; }
+        
+        .temp-code-display { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 16px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+        .temp-code-label { font-size: 14px; opacity: 0.9; margin-bottom: 8px; }
+        .temp-code-value { font-size: 28px; font-weight: 600; letter-spacing: 2px; }
+        
+        .passage-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .passage-table th { background: #fafafa; padding: 10px 12px; text-align: left; font-size: 13px; color: #606266; font-weight: 600; border-bottom: 1px solid #ebeef5; }
+        .passage-table td { padding: 10px 12px; font-size: 13px; color: #303133; border-bottom: 1px solid #ebeef5; }
+        .passage-table tr:hover { background: #f5f7fa; }
+        
+        .form-actions { display: flex; gap: 12px; justify-content: flex-end; padding-top: 20px; border-top: 1px solid #ebeef5; margin-top: 20px; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .btn-secondary { background: #f5f7fa; color: #606266; border: 1px solid #dcdfe6; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .btn-secondary:hover { background: #e4e7ed; }
+        
+        .footer { background-color: #f5f7fa; color: #909399; text-align: center; padding: 16px; font-size: 13px; border-top: 1px solid #ebeef5; position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="top-nav">
+            <div class="logo">
+                <div class="logo-icon">🦠</div>
+                <span>农业微生物研发与菌种库管理平台</span>
+            </div>
+            <div class="nav-right">
+                <div class="notification-center">
+                    <el-badge :value="3" :max="99">
+                        <span style="font-size: 20px;">🔔</span>
+                    </el-badge>
+                </div>
+                <div class="nav-user">
+                    <span style="color: #fff; font-size: 14px;">张林</span>
+                    <div class="user-avatar">张</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="side-nav">
+                <a href="index.html" class="nav-item">
+                    <span class="nav-icon">🏠</span>
+                    <span>工作台</span>
+                </a>
+                <a href="sample_list.html" class="nav-item active">
+                    <span class="nav-icon">🌱</span>
+                    <span>样品与分离</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="sample_list.html" class="sub-nav-item">样品管理</a>
+                    <a href="isolation_list.html" class="sub-nav-item active">分离记录</a>
+                    <a href="secondary_screening.html" class="sub-nav-item">复筛实验</a>
+                </div>
+                <a href="evaluation_batch.html" class="nav-item">
+                    <span class="nav-icon">🔬</span>
+                    <span>功能评价</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="identification.html" class="sub-nav-item">菌种鉴定</a>
+                    <a href="evaluation_batch.html" class="sub-nav-item">功能测试</a>
+                </div>
+                <a href="archive_audit.html" class="nav-item">
+                    <span class="nav-icon">📦</span>
+                    <span>菌种保藏</span>
+                </a>
+                <div class="sub-nav show">
+                    <a href="archive_audit.html" class="sub-nav-item">入库管理</a>
+                    <a href="inventory_management.html" class="sub-nav-item">库存管理</a>
+                </div>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span>数据分析</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📚</span>
+                    <span>知识库</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    <span>系统设置</span>
+                </a>
+            </div>
+
+            <div class="main-content">
+                <div class="breadcrumb">
+                    <a href="index.html">首页</a>
+                    <span>/</span>
+                    <a href="isolation_list.html">分离记录</a>
+                    <span>/</span>
+                    <span>分离操作</span>
+                </div>
+                
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">🔬 分离筛选操作</h1>
+                        <p class="page-desc">记录分离过程，生成临时菌株编号</p>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <div v-if="generated" class="temp-code-display">
+                        <div class="temp-code-label">✅ 临时菌株编号已生成</div>
+                        <div class="temp-code-value">{{ tempCode }}</div>
+                        <div style="margin-top: 8px; font-size: 13px; opacity: 0.9;">状态：DEVELOPING（开发中）</div>
+                    </div>
+
+                    <form @submit.prevent="handleSubmit">
+                        <div class="form-section">
+                            <h3 class="section-title">📋 关联样品</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-item full-width">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 选择样品
+                                    </label>
+                                    <el-select v-model="form.sampleId" placeholder="请选择样品（支持多选）" style="width: 100%;" multiple filterable>
+                                        <el-option label="SAMP-2026-0328-01 - 根际土 - 江苏省南京市" value="SAMP-2026-0328-01"></el-option>
+                                        <el-option label="SAMP-2026-0327-05 - 土壤 - 山东省青岛市" value="SAMP-2026-0327-05"></el-option>
+                                        <el-option label="SAMP-2026-0326-03 - 植物根 - 河南省郑州市" value="SAMP-2026-0326-03"></el-option>
+                                        <el-option label="SAMP-2026-0325-08 - 植物茎叶 - 安徽省合肥市" value="SAMP-2026-0325-08"></el-option>
+                                    </el-select>
+                                    <div style="font-size: 12px; color: #909399; margin-top: 4px;">提示：可一次分离多个样品，系统将分别为每个样品生成临时菌株</div>
+                                </div>
+                            </div>
+
+                            <div v-if="form.sampleId && form.sampleId.length > 0" class="sample-info-card">
+                                <div class="sample-info-row">
+                                    <div class="sample-info-item"><strong>样品编号：</strong>{{ form.sampleId.join(', ') }}</div>
+                                    <div class="sample-info-item"><strong>样品类型：</strong>根际土/土壤</div>
+                                    <div class="sample-info-item"><strong>生境：</strong>玉米根际，酸性红壤</div>
+                                    <div class="sample-info-item"><strong>采集日期：</strong>2026-03-28</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">🧫 分离条件</h3>
+                            
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 分离方法
+                                    </label>
+                                    <el-select v-model="form.method" placeholder="请选择分离方法" style="width: 100%;" @change="handleMethodChange">
+                                        <el-option label="稀释涂布法" value="dilution"></el-option>
+                                        <el-option label="划线分离法" value="streak"></el-option>
+                                        <el-option label="组织块法" value="tissue"></el-option>
+                                        <el-option label="富集培养法" value="enrichment"></el-option>
+                                    </el-select>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 培养基
+                                    </label>
+                                    <el-input v-model="form.medium" placeholder="如：NA, PDA, LB" style="width: 100%;">
+                                        <template #append>
+                                            <el-popover placement="top" trigger="click">
+                                                <template #reference>
+                                                    <span style="cursor: pointer; color: #409eff; padding: 0 8px;">常用</span>
+                                                </template>
+                                                <div style="font-size: 13px;">
+                                                    <div style="margin-bottom: 8px;"><strong>细菌培养基：</strong>NA, LB,牛肉膏蛋白胨</div>
+                                                    <div style="margin-bottom: 8px;"><strong>真菌培养基：</strong>PDA, 查氏培养基</div>
+                                                    <div><strong>放线菌培养基：</strong>高氏一号</div>
+                                                </div>
+                                            </el-popover>
+                                        </template>
+                                    </el-input>
+                                </div>
+                            </div>
+
+                            <!-- 稀释涂布法特有字段 -->
+                            <div v-if="form.method === 'dilution'" class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 稀释倍数
+                                    </label>
+                                    <el-input-number v-model="form.dilutionFactor" :min="-10" :max="-1" :step="-1" style="width: 100%;" placeholder="如：-3 (10⁻³)"></el-input-number>
+                                    <div style="font-size: 12px; color: #909399; margin-top: 4px;">提示：-3 代表 10⁻³ 稀释度</div>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 涂布体积 (mL)
+                                    </label>
+                                    <el-input-number v-model="form.coatingVolume" :min="0.01" :max="1" :step="0.01" :precision="2" style="width: 100%;" placeholder="如：0.1"></el-input-number>
+                                </div>
+                            </div>
+
+                            <!-- 划线分离法特有字段 -->
+                            <div v-if="form.method === 'streak'" class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 划线模式
+                                    </label>
+                                    <el-select v-model="form.streakPattern" placeholder="请选择划线模式" style="width: 100%;">
+                                        <el-option label="三区划线" value="three-zone"></el-option>
+                                        <el-option label="四区划线" value="four-zone"></el-option>
+                                        <el-option label="连续划线" value="continuous"></el-option>
+                                        <el-option label="之字划线" value="zigzag"></el-option>
+                                    </el-select>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 是否使用玻璃珠
+                                    </label>
+                                    <el-radio-group v-model="form.useBeads">
+                                        <el-radio :label="true">是</el-radio>
+                                        <el-radio :label="false">否</el-radio>
+                                    </el-radio-group>
+                                </div>
+                            </div>
+
+                            <!-- 组织块法特有字段 -->
+                            <div v-if="form.method === 'tissue'" class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 组织部位
+                                    </label>
+                                    <el-select v-model="form.tissuePart" placeholder="请选择组织部位" style="width: 100%;">
+                                        <el-option label="根" value="root"></el-option>
+                                        <el-option label="茎" value="stem"></el-option>
+                                        <el-option label="叶" value="leaf"></el-option>
+                                        <el-option label="果实" value="fruit"></el-option>
+                                        <el-option label="种子" value="seed"></el-option>
+                                    </el-select>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 组织大小
+                                    </label>
+                                    <el-input v-model="form.tissueSize" placeholder="如：5mm x 5mm" style="width: 100%;"></el-input>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 表面消毒时长 (秒)
+                                    </label>
+                                    <el-input-number v-model="form.disinfectionTime" :min="0" :max="600" :step="10" style="width: 100%;" placeholder="如：60"></el-input-number>
+                                </div>
+                            </div>
+
+                            <!-- 富集培养法特有字段 -->
+                            <div v-if="form.method === 'enrichment'" class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 摇床转速 (rpm)
+                                    </label>
+                                    <el-input-number v-model="form.shakerSpeed" :min="0" :max="300" :step="10" style="width: 100%;" placeholder="如：180"></el-input-number>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 富集天数
+                                    </label>
+                                    <el-input-number v-model="form.enrichmentDays" :min="1" :max="30" :step="1" style="width: 100%;" placeholder="如：3"></el-input-number>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 培养温度 (℃)
+                                    </label>
+                                    <el-input-number v-model="form.temperature" :min="0" :max="60" :step="0.5" style="width: 100%;" placeholder="如：30"></el-input-number>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">
+                                        <span class="required">*</span> 培养时间 (天)
+                                    </label>
+                                    <el-input-number v-model="form.days" :min="1" :max="30" :step="1" style="width: 100%;" placeholder="如：3"></el-input-number>
+                                </div>
+                                <div class="form-item">
+                                    <label class="form-label">光照条件</label>
+                                    <el-select v-model="form.light" placeholder="请选择" style="width: 100%;">
+                                        <el-option label="光照" value="light"></el-option>
+                                        <el-option label="黑暗" value="dark"></el-option>
+                                        <el-option label="自然光" value="natural"></el-option>
+                                    </el-select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item full-width">
+                                    <label class="form-label">分离日期</label>
+                                    <el-date-picker v-model="form.isolationDate" type="date" placeholder="选择日期" style="width: 100%;" value-format="YYYY-MM-DD"></el-date-picker>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item full-width">
+                                    <label class="form-label">操作人</label>
+                                    <el-input v-model="form.operator" placeholder="请输入操作人姓名" style="width: 100%;"></el-input>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-item full-width">
+                                    <label class="form-label">备注</label>
+                                    <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="其他需要说明的信息" style="width: 100%;"></el-input>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3 class="section-title">📝 纯化/转接记录</h3>
+                            <div style="font-size: 13px; color: #909399; margin-bottom: 12px;">
+                                记录从初筛菌落到纯化菌株的过程，避免搞混代数
+                            </div>
+                            
+                            <table class="passage-table">
+                                <thead>
+                                    <tr>
+                                        <th>代数</th>
+                                        <th>转接日期</th>
+                                        <th>培养基</th>
+                                        <th>操作人</th>
+                                        <th>备注</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(item, index) in passageRecords" :key="index">
+                                        <td>F{{ index + 1 }}</td>
+                                        <td>{{ item.date }}</td>
+                                        <td>{{ item.medium }}</td>
+                                        <td>{{ item.operator }}</td>
+                                        <td>{{ item.remark }}</td>
+                                        <td>
+                                            <a href="#" @click.prevent="removePassage(index)" class="action-link" style="color: #f56c6c;">删除</a>
+                                        </td>
+                                    </tr>
+                                    <tr v-if="passageRecords.length === 0">
+                                        <td colspan="6" style="text-align: center; color: #909399; padding: 20px;">暂无纯化记录</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            
+                            <div style="margin-top: 12px;">
+                                <el-button type="primary" size="small" @click="addPassage">➕ 添加纯化记录</el-button>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" @click="handleReset">重置</button>
+                            <button type="button" class="btn-secondary" @click="handleSaveDraft">保存草稿</button>
+                            <button type="submit" class="btn-primary">
+                                <span>✓</span> 保存并生成临时编号
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Copyright © 2026 Arboray Co., Ltd. All rights reserved.</p>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+
+        const app = createApp({
+            setup() {
+                const generated = ref(false);
+                const tempCode = ref('');
+                
+                const form = ref({
+                    sampleId: [],
+                    method: '',
+                    medium: '',
+                    temperature: 30,
+                    days: 3,
+                    light: 'dark',
+                    isolationDate: new Date().toISOString().split('T')[0],
+                    operator: '张林',
+                    remark: '',
+                    // 稀释涂布法字段
+                    dilutionFactor: -3,
+                    coatingVolume: 0.1,
+                    // 划线分离法字段
+                    streakPattern: '',
+                    useBeads: false,
+                    // 组织块法字段
+                    tissuePart: '',
+                    tissueSize: '',
+                    disinfectionTime: 60,
+                    // 富集培养法字段
+                    shakerSpeed: 180,
+                    enrichmentDays: 3
+                });
+
+                const handleMethodChange = () => {
+                    // 切换分离方法时，可以清空之前选择的特有字段
+                    ElMessage.info(`已选择${getMethodName(form.value.method)}，请填写对应参数`);
+                };
+
+                const getMethodName = (value) => {
+                    const methods = {
+                        'dilution': '稀释涂布法',
+                        'streak': '划线分离法',
+                        'tissue': '组织块法',
+                        'enrichment': '富集培养法'
+                    };
+                    return methods[value] || '';
+                };
+
+                const passageRecords = ref([
+                    { date: '2026-03-29', medium: 'NA', operator: '张林', remark: '初次划线纯化' }
+                ]);
+
+                const generateTempCode = () => {
+                    const date = new Date();
+                    const dateStr = date.toISOString().slice(2, 10).replace(/-/g, '');
+                    const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+                    return `TMP-${dateStr}-${random}`;
+                };
+
+                const addPassage = () => {
+                    passageRecords.value.push({
+                        date: new Date().toISOString().split('T')[0],
+                        medium: '',
+                        operator: '',
+                        remark: ''
+                    });
+                };
+
+                const removePassage = (index) => {
+                    ElMessageBox.confirm('确定要删除这条纯化记录吗？', '提示', {
+                        confirmButtonText: '确定',
+                        cancelButtonText: '取消',
+                        type: 'warning'
+                    }).then(() => {
+                        passageRecords.value.splice(index, 1);
+                        ElMessage.success('删除成功');
+                    });
+                };
+
+                const handleReset = () => {
+                    form.value = {
+                        sampleId: [],
+                        method: '',
+                        medium: '',
+                        temperature: 30,
+                        days: 3,
+                        light: 'dark',
+                        isolationDate: new Date().toISOString().split('T')[0],
+                        operator: '张林',
+                        remark: '',
+                        // 稀释涂布法字段
+                        dilutionFactor: -3,
+                        coatingVolume: 0.1,
+                        // 划线分离法字段
+                        streakPattern: '',
+                        useBeads: false,
+                        // 组织块法字段
+                        tissuePart: '',
+                        tissueSize: '',
+                        disinfectionTime: 60,
+                        // 富集培养法字段
+                        shakerSpeed: 180,
+                        enrichmentDays: 3
+                    };
+                    passageRecords.value = [];
+                    generated.value = false;
+                    ElMessage.success('表单已重置');
+                };
+
+                const handleSaveDraft = () => {
+                    ElMessage.success('草稿已保存');
+                };
+
+                const handleSubmit = () => {
+                    if (form.value.sampleId.length === 0) {
+                        ElMessage.warning('请至少选择一个样品');
+                        return;
+                    }
+                    if (!form.value.method) {
+                        ElMessage.warning('请选择分离方法');
+                        return;
+                    }
+                    if (!form.value.medium) {
+                        ElMessage.warning('请输入培养基');
+                        return;
+                    }
+
+                    // 根据分离方法验证特有字段
+                    if (form.value.method === 'dilution') {
+                        if (!form.value.dilutionFactor) {
+                            ElMessage.warning('请输入稀释倍数');
+                            return;
+                        }
+                        if (!form.value.coatingVolume) {
+                            ElMessage.warning('请输入涂布体积');
+                            return;
+                        }
+                    } else if (form.value.method === 'streak') {
+                        if (!form.value.streakPattern) {
+                            ElMessage.warning('请选择划线模式');
+                            return;
+                        }
+                    } else if (form.value.method === 'tissue') {
+                        if (!form.value.tissuePart) {
+                            ElMessage.warning('请选择组织部位');
+                            return;
+                        }
+                        if (!form.value.tissueSize) {
+                            ElMessage.warning('请输入组织大小');
+                            return;
+                        }
+                        if (!form.value.disinfectionTime) {
+                            ElMessage.warning('请输入表面消毒时长');
+                            return;
+                        }
+                    } else if (form.value.method === 'enrichment') {
+                        if (!form.value.shakerSpeed) {
+                            ElMessage.warning('请输入摇床转速');
+                            return;
+                        }
+                        if (!form.value.enrichmentDays) {
+                            ElMessage.warning('请输入富集天数');
+                            return;
+                        }
+                    }
+
+                    tempCode.value = generateTempCode();
+                    generated.value = true;
+
+                    ElMessage.success('分离记录保存成功！已生成临时编号：' + tempCode.value);
+                    
+                    setTimeout(() => {
+                        window.location.href = 'isolation_list.html';
+                    }, 2000);
+                };
+
+                return {
+                    generated,
+                    tempCode,
+                    form,
+                    passageRecords,
+                    handleMethodChange,
+                    addPassage,
+                    removePassage,
+                    handleReset,
+                    handleSaveDraft,
+                    handleSubmit
+                };
+            }
+        });
+
+        app.use(ElementPlus);
+        app.mount('#app');
+    </script>
+</body>
+</html>
